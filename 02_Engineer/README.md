@@ -41,3 +41,4 @@ HP兼予約システムの設計・実装を担当します。**実装済みの�
 ## ファイル
 - [`booking_system_roadmap.md`](./booking_system_roadmap.md) — 技術選定の理由、DB設計、フェーズ別ロードマップ
 - [`../web/README.md`](../web/README.md) — セットアップ手順とデプロイ方法
+- [`2026-12-09_ClaudeCodeプラグイン比較.md`](./2026-12-09_ClaudeCodeプラグイン比較.md) — リールで紹介された節約プラグイン5つの比較と導入方針（代表の判断待ち）
