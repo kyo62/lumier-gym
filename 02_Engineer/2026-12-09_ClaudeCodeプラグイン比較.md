@@ -83,3 +83,53 @@ Instagram リール（@tacos_jp8「上限で止まらないためのプラグイ
 - https://github.com/thedotmack/claude-mem （Apache-2.0・約122k stars）
 - https://github.com/headroomlabs-ai/headroom （Apache-2.0・約82k stars）
 - https://github.com/cheaper-inference/OmniRoute （MIT・約93k stars）
+
+---
+
+## 決定（2026-12-09・代表）
+
+**案Aで進める。** Claude Code Setup だけ試し、残り4つ（Task Observer／Claude-Mem／Headroom／OmniRoute）は見送り。
+
+## Claude Code Setup の実行結果（2026-12-09）
+
+クラウドセッションに `claude-code-setup@claude-plugins-official`（v1.0.1）を入れ、
+スキル `claude-automation-recommender` の手順（Phase 1〜3）でこのリポジトリを分析した。
+※ プラグインはセッションのコンテナ内に入るため、**セッション終了で消える**。分析は一度で足りるので再導入は不要。
+※ このスキルは提案のみ。**以下はまだ何も設定していない。**
+
+### プロジェクトの特徴（分析結果）
+- 本体：`web/`（Next.js 16／TypeScript／Tailwind v4／Supabase。ESLint とテストあり）
+- 中身の大半は日本語の Markdown（00〜04 フォルダ）。ファイル数は約135
+- `.claude/`（設定・フック・スキル）は**まだ無い**
+- 毎回守るべきルールが CLAUDE.md にある：**広告表現の禁止語**、**作業の区切りで `next_actions.md` を更新してコミット**、**`.env.local` をコミットしない**
+- ⚠️ **ルート直下に初期の別アプリ（Vite／`velvet-galileo`）の残骸がある**：`src/` `dist/` `index.html` `package.json` `vite.config.js` ほか、`lumier-gym-upload.zip`。
+  `web/` と二重になっており、AI が誤って古い方を読む・直す原因になりうる（2025年の「Add files via upload」で入ったもの）
+
+### 推奨（各分類1〜2件）
+
+#### ⚡ フック（`.claude/settings.json`）— 推奨度が最も高い
+1. **広告表現チェック**（ファイル保存後に自動で実行）
+   - `03_Marketer/` と `web/src/` のファイルを書き換えたとき、「治る／治療／矯正／改善します／保証」を検出したら AI に警告を返す
+   - **止めずに警告だけにする**：「医療行為・治療を行う施設ではありません」のような注意書きでは「治療」を正しく使っているため（`web/src/config/site.ts` 350行目・`terms/page.tsx` 30行目で確認済み）
+   - 該当がなければ**トークンを消費しない**
+2. **`.env` ファイルの編集を止める**（保存前に実行）
+   - `.env.local` などに AI が書き込むのを防ぐ（`.env.example` は対象外）。`web/.gitignore` で除外済みだが、書き込み自体を止める二重の安全策
+
+#### 🎯 スキル（`.claude/skills/`）
+1. **`/wrap-up`（作業の締め）**：`next_actions.md` の更新 → コミット → プッシュ を毎回同じ手順で行う。
+   CLAUDE.md 第6項の「区切りで更新してから終わる」を確実にする。代表が呼んだときだけ動く設定にする
+   - これが回っていれば、`next_actions.md` が今回のように2か月止まることを防げる
+
+#### 🤖 サブエージェント — 不要
+- ファイル数が少なく（約135）、並列のレビューは消費が増えるだけ
+
+#### 🔌 MCP サーバー — 今は不要
+- Supabase MCP は候補に挙がるが、会員ページは**健康に関わる個人情報**を扱うため、AI が本番DBを直接触れる状態にはしない
+- Next.js 16 の資料は `web/AGENTS.md` の指示どおり `node_modules` 内の資料で足りる
+
+#### 📦 プラグイン — 追加不要
+- 文書系（Word／Excel／PDF）のスキルはこの環境に既にある
+
+### 次に代表の判断が要るもの
+- [ ] フック2つ＋スキル1つを作るか（`.claude/` に置いてコミットすると、以後のセッションで自動的に効く）
+- [ ] ルート直下の古い Vite アプリ一式と zip を削除するか（Git の履歴には残るので戻せる）
