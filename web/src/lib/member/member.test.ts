@@ -548,7 +548,7 @@ describe('demoApi（本番のアクセス制御と同じ振る舞い）', async 
     assert.ok(clients.length >= 2);
     const created = await api.adminSaveClient({
       name: '新規 太郎', kana: '', gender: '男性', phone: '', email: '', referrer: '紹介者A', hobby: '',
-      targetLabel: '', targetDate: null, consentOn: today, purpose: '肩の張り', goal: '', intakeBody: '', posture: '秘密の見立て',
+      targetLabel: '', targetDate: null, nextVisitOn: null, nextVisitTime: '', consentOn: today, purpose: '肩の張り', goal: '', intakeBody: '', posture: '秘密の見立て',
       homework: '呼吸を朝晩', internalNote: '内部メモ',
     });
     assert.match(created.code, /^TNK-\d{4}$/);

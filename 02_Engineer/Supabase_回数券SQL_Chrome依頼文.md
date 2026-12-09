@@ -49,3 +49,11 @@ Supabase（https://supabase.com）の、プロジェクト「toneka-member」で
 1. 会員ページ（施術者の画面）→ カルテを1件開いて、「回数券」の欄が出て、「回数券を追加」で券を足せることを確認する。
 2. 動かなければ、エラーの文面をこの会話（Claude Code）に伝える。
 3. （初回のみ）まだなら：自分の管理者アカウント作成と、`is_admin` の設定（`Supabase設定_Chrome依頼文.md` の末尾を参照）。
+
+---
+
+## 2026-12-09 追記：004 も実行する（次回のご予約日）
+別の作業で `web/supabase/migrations/004_next_visit.sql`（カルテに「次回のご予約」の日付・時刻を持たせる）が追加された。**003 の実行が済んだあとに、同じ手順で 004 も1回だけ実行する**（実行順は 003 → 004）。
+- SQL の場所：https://github.com/kyo62/lumier-gym/blob/claude/posture-salon-launch-rxlgl5/web/supabase/migrations/004_next_visit.sql
+- 実行後の確認：`clients` に列 `next_visit_on` と `next_visit_time` がある。
+- 実行前に、Supabase が「Paused」になっていないか確認する（止まっていたら「Restore project」）。

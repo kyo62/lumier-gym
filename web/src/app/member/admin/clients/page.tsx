@@ -63,7 +63,7 @@ function ClientList() {
     const ok = await create.run(async () => {
       const c = await api.adminSaveClient({
         name, kana: '', gender: '女性', phone: '', email: '', referrer: '', hobby: '',
-        targetLabel: '', targetDate: null, consentOn: null,
+        targetLabel: '', targetDate: null, nextVisitOn: null, nextVisitTime: '', consentOn: null,
         purpose: '', goal: '', intakeBody: '', posture: '', homework: '', internalNote: '',
       });
       createdId = c.id;
