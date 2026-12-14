@@ -44,7 +44,7 @@ export function Access() {
                       <li key={row.days}>
                         {row.days}
                         <span className="ml-3 text-xs text-muted tnum">{row.hours}</span>
-                        {'note' in row ? <span className="block text-[11px] leading-6 text-muted">{row.note}</span> : null}
+                        {row.note ? <span className="block text-[11px] leading-6 text-muted">{row.note}</span> : null}
                       </li>
                     ))}
                   </ul>

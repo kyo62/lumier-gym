@@ -57,3 +57,11 @@ Supabase（https://supabase.com）の、プロジェクト「toneka-member」で
 - SQL の場所：https://github.com/kyo62/lumier-gym/blob/claude/posture-salon-launch-rxlgl5/web/supabase/migrations/004_next_visit.sql
 - 実行後の確認：`clients` に列 `next_visit_on` と `next_visit_time` がある。
 - 実行前に、Supabase が「Paused」になっていないか確認する（止まっていたら「Restore project」）。
+
+---
+
+## 2026-12-14 追記：005（会員ページからの予約）も実行する
+`web/supabase/migrations/005_booking.sql` が追加された。**004 の実行が済んだあとに、同じ手順で 005 も1回だけ実行する**（実行順は 003 → 004 → 005）。
+- SQL の場所：https://github.com/kyo62/lumier-gym/blob/claude/posture-salon-launch-rxlgl5/web/supabase/migrations/005_booking.sql
+- 実行後の確認：テーブル `bookings` と `booking_closures` ができていて、「RLS enabled」と出ている。
+- 実行前に、Supabase が「Paused」になっていないか確認する。

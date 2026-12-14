@@ -1,4 +1,5 @@
 import type { Ticket } from './karteRules.ts';
+import type { AdminBooking, Booking, BookingRequestInput, BusySlot, Closure } from './booking.ts';
 
 /**
  * 会員ページのデータの型と、データ層の窓口（MemberApi）。
@@ -273,6 +274,26 @@ export interface MemberApi {
   adminDeleteTicket(ticketId: string): Promise<void>;
   /** カルテと会員ログイン（メールアドレス）をひもづける */
   adminLinkClient(clientId: string, email: string): Promise<void>;
+
+  /* --- 予約（会員） --- */
+  /** 自分の予約（新しい日付が先） */
+  listMyBookings(): Promise<Booking[]>;
+  /** 埋まっている時間（誰の予約かは分からない）と、休みの日 */
+  listBusy(from: string, to: string): Promise<BusySlot[]>;
+  /** 空き枠を選んで申し込む（承認待ちで入る）。入った予約の id を返す */
+  requestBooking(input: BookingRequestInput): Promise<string>;
+  /** 自分の予約を取り消す。当日のキャンセル（回数券1回分を使う扱い）なら true */
+  cancelMyBooking(id: string): Promise<boolean>;
+
+  /* --- 予約（施術者） --- */
+  adminListBookings(): Promise<AdminBooking[]>;
+  /** 承認待ちの予約を、承認またはお断りする */
+  adminDecideBooking(id: string, approve: boolean, adminNote: string): Promise<void>;
+  /** 予約を、施術者のほうから取り消す */
+  adminCancelBooking(id: string, adminNote: string): Promise<void>;
+  adminListClosures(): Promise<Closure[]>;
+  adminAddClosure(date: string, reason: string): Promise<void>;
+  adminRemoveClosure(date: string): Promise<void>;
 }
 
 export const MEAL_TYPE_LABELS: Record<MealType, string> = {

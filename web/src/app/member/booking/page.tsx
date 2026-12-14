@@ -2,36 +2,27 @@
 
 import { CalendarCheck } from 'lucide-react';
 import { booking } from '@/config/site';
+import { BookingPanel } from '@/components/member/BookingPanel';
 import { Card, PageTitle } from '@/components/member/ui';
 import { ReserveButton } from '@/components/site/primitives';
 
 /**
- * 予約は、Square の予約ページ（booking.squareUrl）が設定されていればそちら、なければ LINE・メールへ（ReserveButton が切り替える）。
+ * 会員ページからの予約。空き枠を選んで申し込み、代表が承認すると確定する（決まりは lib/member/booking.ts）。
+ * 開始の3時間を過ぎたご予約や、変更のご相談は、LINE へ（ReserveButton が、LINE・メールを切り替える）。
  */
 export default function BookingPage() {
   return (
     <div className="space-y-6">
-      <PageTitle eyebrow="Reservation" title="ご予約" lead="ご予約と変更は、こちらからご連絡ください。" />
+      <PageTitle eyebrow="Reservation" title="ご予約" lead="空いている日時を選んで、お申し込みください。" />
 
-      <Card>
-        <h2 className="mb-2 text-base">空いている日時から予約する</h2>
-        <p className="mb-4 text-xs leading-6 text-muted">
-          メニューと日時を選んで、そのままご予約いただけます（開始の3時間前まで）。60分は90分枠、30分は45分枠です。
-        </p>
-        <iframe
-          src="https://calendar.google.com/calendar/appointments/AcZssZ08S1QCEZO6b1pZu5Vy7dRAQEuAJCAcVmdFUVs=?gv=true"
-          title="TONEKA ご予約カレンダー"
-          loading="lazy"
-          className="h-[680px] w-full rounded-xl border-0"
-        />
-      </Card>
+      <BookingPanel />
 
       <Card className="text-center">
         <span className="mx-auto mb-4 grid size-14 place-items-center rounded-full bg-brass-soft text-brass" aria-hidden>
           <CalendarCheck size={26} strokeWidth={1.5} />
         </span>
-        <p className="mb-6 text-sm leading-7">開始の3時間を過ぎたご予約や、変更・キャンセルは、LINEでお知らせください。</p>
-        <ReserveButton className="w-full">ご予約はこちら</ReserveButton>
+        <p className="mb-6 text-sm leading-7">開始の3時間を過ぎたご予約や、変更のご相談は、LINEでお知らせください。</p>
+        <ReserveButton className="w-full">LINEで相談する</ReserveButton>
       </Card>
 
       <Card>

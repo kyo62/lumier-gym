@@ -438,17 +438,16 @@ const confirmAt: string = booking.squareUrl ? '予約ページ' : 'LINE';
 
 export const businessHours = {
   /** ヒーローの要約表示用 */
-  days: '火・水・土・日',
-  hours: '水・土は隔週',
-  /** 営業日の一覧（営業日・アクセスの表示用）。月・木・金は、予約ページで枠を開けた日だけ営業するため載せない */
+  days: '火・土・日',
+  hours: '完全予約制',
+  /** 営業日の一覧（営業日・アクセスの表示用）。月・水・木・金はお休み（2026-12-14 代表決定。2027年1月から） */
   schedule: [
     { days: '火曜', hours: '14:00〜22:00' },
-    { days: '水曜・土曜', hours: '7:00〜22:00', note: `隔週で営業します。営業する週は、${confirmAt}でご確認ください` },
-    { days: '日曜', hours: '7:00〜14:00' },
-  ],
-  /** 構造化データ（schema.org）用。隔週は表現できないため、営業しうる曜日をすべて載せる */
-  openingHours: ['Tu 14:00-22:00', 'We 07:00-22:00', 'Sa 07:00-22:00', 'Su 07:00-14:00'],
-  note: `※ 曜日・時間は変更になる場合があります。最新の空き状況は、${confirmAt}でご確認ください。`,
+    { days: '土曜・日曜', hours: '8:00〜22:00' },
+  ] as { days: string; hours: string; note?: string }[],
+  /** 構造化データ（schema.org）用 */
+  openingHours: ['Tu 14:00-22:00', 'Sa 08:00-22:00', 'Su 08:00-22:00'],
+  note: `※ 曜日・時間は変更になる場合があります。ご予約は、${confirmAt}または会員ページから承ります。`,
 } as const;
 
 export const WEEKDAY_LABELS = ['日', '月', '火', '水', '木', '金', '土'] as const;

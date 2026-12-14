@@ -5,6 +5,7 @@ import type {
 } from './types.ts';
 import { toDateString, todayLocal } from './dates.ts';
 import { recordSession, removeSession, type KarteStore } from './karteService.ts';
+import { BOOKING_MENUS, isLateCancel, jstNow, toHM, toMinutes, validateRequest, type AdminBooking, type Booking, type BusySlot, type Closure } from './booking.ts';
 import { newTicket, ticketFromInput, ticketUsable, type Ticket } from './karteRules.ts';
 
 /**
@@ -16,7 +17,7 @@ import { newTicket, ticketFromInput, ticketUsable, type Ticket } from './karteRu
  */
 
 export const DEMO_CODE = '123456';
-const STORAGE_KEY = 'toneka-member-demo-v2';
+const STORAGE_KEY = 'toneka-member-demo-v3';
 
 type Owned = { userId: string; createdAt: string };
 type DemoUser = { id: string; email: string; displayName: string; isAdmin: boolean; consentedAt: string | null };
@@ -33,6 +34,9 @@ type Db = {
   /** カルテ（施術者の画面で入力。会員ログインにひもづけたものだけが、会員に見える） */
   clients: AdminClient[];
   karteSessions: AdminSession[];
+  /** 予約（デモ。申し込みの決まりは booking.ts と同じ） */
+  bookings: (Booking & { userId: string })[];
+  closures: Closure[];
 };
 
 function newId(): string {
@@ -97,6 +101,8 @@ function seed(): Db {
       sampleClient({ id: 'demo-client-1', code: 'TNK-0001', name: '山田 花子（サンプル）', kana: 'ヤマダ ハナコ', tickets: [sampleTicket('t4', 20, 2)], nextVisitOn: daysAgo(-5), nextVisitTime: '14:00', targetLabel: '名古屋ウィメンズマラソン', targetDate: '2027-03-14', posture: '【見立て】巻き肩。呼吸が浅い', internalNote: '内部メモのサンプル' }),
       sampleClient({ id: 'demo-client-2', code: 'TNK-0002', name: '田中 みどり（サンプル）', kana: 'タナカ ミドリ', tickets: [sampleTicket('t8', 80, 1), sampleTicket('t2', 5, 2)] }),
     ],
+    bookings: [],
+    closures: [],
     karteSessions: [
       sampleSession('demo-client-1', daysAgo(7), { menu: '胸まわりのストレッチ、呼吸のワーク', homecare: '息を吐く呼吸を朝晩3回', condition: '走ったあとのふくらはぎの張り' }),
       sampleSession('demo-client-2', daysAgo(10), { menu: '股関節まわりの動きの確認', consumed: 1 }),
@@ -619,6 +625,94 @@ export const demoApi: MemberApi = {
     mutate((db) => {
       requireAdmin(db);
       for (const c of db.clients) c.tickets = c.tickets.filter((x) => x.id !== ticketId);
+    });
+  },
+  /* --- 予約 --- */
+  async listMyBookings() {
+    const db = load();
+    const me = currentUser(db);
+    return db.bookings.filter((b) => b.userId === me.id).map(({ userId: _u, ...b }) => { void _u; return b; })
+      .sort((a, b) => (a.date + a.startTime < b.date + b.startTime ? 1 : -1));
+  },
+  async listBusy(from, to) {
+    const db = load();
+    currentUser(db);
+    const busy: BusySlot[] = db.bookings
+      .filter((b) => (b.status === 'pending' || b.status === 'confirmed') && b.date >= from && b.date <= to)
+      .map((b) => ({ date: b.date, start: b.startTime, end: b.endTime }));
+    for (const c of db.closures) if (c.date >= from && c.date <= to) busy.push({ date: c.date, start: '00:00', end: '23:59' });
+    return busy;
+  },
+  async requestBooking(input) {
+    return mutate((db) => {
+      const me = requireConsent(db);
+      const busy: BusySlot[] = db.bookings
+        .filter((b) => b.status === 'pending' || b.status === 'confirmed')
+        .map((b) => ({ date: b.date, start: b.startTime, end: b.endTime }));
+      for (const c of db.closures) busy.push({ date: c.date, start: '00:00', end: '23:59' });
+      const today = jstNow().date;
+      const active = db.bookings.filter((b) => b.userId === me.id && (b.status === 'pending' || b.status === 'confirmed') && b.date >= today).length;
+      const problem = validateRequest(input, busy, active);
+      if (problem) throw new Error(problem);
+      const id = newId();
+      const end = toHM(toMinutes(input.startTime) + BOOKING_MENUS[input.menu].slotMinutes);
+      db.bookings.push({ id, userId: me.id, date: input.date, startTime: input.startTime, endTime: end, menu: input.menu, status: 'pending', note: input.note, adminNote: '', lateCancel: false });
+      return id;
+    });
+  },
+  async cancelMyBooking(id) {
+    return mutate((db) => {
+      const me = currentUser(db);
+      const b = db.bookings.find((x) => x.id === id && x.userId === me.id);
+      if (!b) throw new Error('予約が見つかりません');
+      if (b.status !== 'pending' && b.status !== 'confirmed') throw new Error('この予約は、取り消せません');
+      const late = b.status === 'confirmed' && isLateCancel(b.date);
+      b.status = 'cancelled';
+      b.lateCancel = late;
+      return late;
+    });
+  },
+  async adminListBookings() {
+    const db = load();
+    requireAdmin(db);
+    const list: AdminBooking[] = db.bookings
+      .map((b) => ({ ...b, memberName: db.users[b.userId]?.displayName || db.users[b.userId]?.email || '（不明）' }))
+      .sort((a, b) => (a.date + a.startTime < b.date + b.startTime ? -1 : 1));
+    return list;
+  },
+  async adminDecideBooking(id, approve, adminNote) {
+    mutate((db) => {
+      requireAdmin(db);
+      const b = db.bookings.find((x) => x.id === id && x.status === 'pending');
+      if (!b) throw new Error('承認待ちの予約が見つかりません');
+      b.status = approve ? 'confirmed' : 'declined';
+      b.adminNote = adminNote;
+    });
+  },
+  async adminCancelBooking(id, adminNote) {
+    mutate((db) => {
+      requireAdmin(db);
+      const b = db.bookings.find((x) => x.id === id && (x.status === 'pending' || x.status === 'confirmed'));
+      if (!b) throw new Error('取り消せる予約が見つかりません');
+      b.status = 'cancelled';
+      b.adminNote = adminNote;
+    });
+  },
+  async adminListClosures() {
+    const db = load();
+    requireAdmin(db);
+    return [...db.closures].sort((a, b) => (a.date < b.date ? -1 : 1));
+  },
+  async adminAddClosure(date, reason) {
+    mutate((db) => {
+      requireAdmin(db);
+      db.closures = [...db.closures.filter((c) => c.date !== date), { date, reason }];
+    });
+  },
+  async adminRemoveClosure(date) {
+    mutate((db) => {
+      requireAdmin(db);
+      db.closures = db.closures.filter((c) => c.date !== date);
     });
   },
   async adminLinkClient(clientId, email) {

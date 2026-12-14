@@ -6,6 +6,7 @@ import type {
 } from './types.ts';
 import { recordSession, removeSession, type KarteStore } from './karteService.ts';
 import { ticketFromInput, type Ticket } from './karteRules.ts';
+import type { AdminBooking, Booking, BookingMenu, BookingStatus, BusySlot } from './booking.ts';
 import { todayLocal } from './dates.ts';
 
 /**
@@ -62,6 +63,14 @@ function check({ error }: { error: SbError }) {
     console.error('[member]', error);
     throw new Error(friendly(error));
   }
+}
+
+/** 予約の関数が返す、日本語のメッセージ（データベース側で書いたもの）をそのまま見せる。想定外のものは、やさしい文に */
+function bookingMessage(error: NonNullable<SbError>): string {
+  const m = error.message ?? '';
+  if (/[ぁ-んァ-ヶ一-龠]/.test(m) && !/permission|policy/i.test(m)) return m;
+  console.error('[member]', error);
+  return friendly(error);
 }
 
 async function sessionUserId(sb: SupabaseClient): Promise<string> {
@@ -138,6 +147,16 @@ const toAdminSession = (r: Row): AdminSession => ({
   fee: Number(r.fee ?? 0), amount: Number(r.amount ?? 0), condition: str(r.condition), menu: str(r.menu),
   homecare: str(r.homecare), share: r.share !== false, note: str(r.note),
 });
+const hm = (v: unknown): string => str(v).slice(0, 5);
+const toBooking = (r: Row): Booking => ({
+  id: str(r.id), date: str(r.booking_date), startTime: hm(r.start_time), endTime: hm(r.end_time),
+  menu: str(r.menu) as BookingMenu, status: str(r.status) as BookingStatus,
+  note: str(r.note), adminNote: str(r.admin_note), lateCancel: r.late_cancel === true,
+});
+const toAdminBooking = (r: Row): AdminBooking => {
+  const p = (r.profiles ?? {}) as Row;
+  return { ...toBooking(r), userId: str(r.user_id), memberName: str(p.display_name) || str(p.email) || '（不明）' };
+};
 const toMySession = (r: Row): MySession => ({
   sessionDate: str(r.session_date), type: str(r.type), menu: str(r.menu), homecare: str(r.homecare),
 });
@@ -494,6 +513,60 @@ export const supabaseApi: MemberApi = {
   async adminLinkClient(clientId, email) {
     const sb = await getClient();
     check(await sb.rpc('link_client', { p_client: clientId, p_email: email.trim() }));
+  },
+  /* --- 予約 --- */
+  async listMyBookings() {
+    const sb = await getClient();
+    const rows = unwrap(await sb.from('bookings').select('*').order('booking_date', NEWEST_FIRST).order('start_time', NEWEST_FIRST)) as Row[];
+    return rows.map(toBooking);
+  },
+  async listBusy(from, to) {
+    const sb = await getClient();
+    const rows = unwrap(await sb.rpc('booking_busy', { p_from: from, p_to: to })) as Row[];
+    const list: BusySlot[] = rows.map((r) => ({ date: str(r.booking_date), start: hm(r.start_time), end: str(r.end_time).slice(0, 8) >= '23:59:59' ? '23:59' : hm(r.end_time) }));
+    return list;
+  },
+  async requestBooking(input) {
+    const sb = await getClient();
+    const { data, error } = await sb.rpc('request_booking', { p_date: input.date, p_start: input.startTime, p_menu: input.menu, p_note: input.note });
+    if (error) throw new Error(bookingMessage(error));
+    return str(data);
+  },
+  async cancelMyBooking(id) {
+    const sb = await getClient();
+    const { data, error } = await sb.rpc('cancel_booking', { p_id: id });
+    if (error) throw new Error(bookingMessage(error));
+    return data === true;
+  },
+  async adminListBookings() {
+    const sb = await getClient();
+    const rows = unwrap(
+      await sb.from('bookings').select('*, profiles(display_name, email)').order('booking_date', { ascending: true }).order('start_time', { ascending: true }).limit(500)
+    ) as Row[];
+    return rows.map(toAdminBooking);
+  },
+  async adminDecideBooking(id, approve, adminNote) {
+    const sb = await getClient();
+    const { error } = await sb.rpc('decide_booking', { p_id: id, p_approve: approve, p_admin_note: adminNote });
+    if (error) throw new Error(bookingMessage(error));
+  },
+  async adminCancelBooking(id, adminNote) {
+    const sb = await getClient();
+    const { error } = await sb.rpc('admin_cancel_booking', { p_id: id, p_admin_note: adminNote });
+    if (error) throw new Error(bookingMessage(error));
+  },
+  async adminListClosures() {
+    const sb = await getClient();
+    const rows = unwrap(await sb.from('booking_closures').select('*').order('closed_on')) as Row[];
+    return rows.map((r) => ({ date: str(r.closed_on), reason: str(r.reason) }));
+  },
+  async adminAddClosure(date, reason) {
+    const sb = await getClient();
+    check(await sb.from('booking_closures').upsert({ closed_on: date, reason: orNull(reason) }));
+  },
+  async adminRemoveClosure(date) {
+    const sb = await getClient();
+    check(await sb.from('booking_closures').delete().eq('closed_on', date));
   },
   async adminGetMemberLogs(userId) {
     const [body, meals, workouts] = await Promise.all([
