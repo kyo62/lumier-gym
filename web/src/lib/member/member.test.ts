@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { todayLocal, isValidDateString, formatDateJa, daysBetween, toDateString } from './dates.ts';
 import { parseVideoInput, embedUrl, directVideoUrl } from './video.ts';
-import { parseBodyForm, parseMealForm, parseWorkoutForm, parseActivityForm, parseComment, normalizeCode, isPlausibleEmail } from './inputs.ts';
+import { parseBodyForm, parseMealForm, parseWorkoutForm, parseActivityForm, parseComment, normalizeCode, isPlausibleEmail, normalizeMemberNo, memberEmail, memberNoFromEmail, passwordProblem } from './inputs.ts';
 import { bodySeries, latestChange, yRange, groupByDate } from './stats.ts';
 import type { BodyLog } from './types.ts';
 import { availableStarts, hoursFor, jstNow, openDates, validateRequest, isLateCancel, addDays, toHM, type BusySlot } from './booking.ts';
@@ -172,6 +172,29 @@ describe('inputs', () => {
     assert.equal(isPlausibleEmail('a@b.co'), true);
     assert.equal(isPlausibleEmail('a@b'), false);
     assert.equal(isPlausibleEmail('a b@c.jp'), false);
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+describe('会員番号ログイン', () => {
+  test('会員番号：全角・小文字・ハイフンなし・数字だけも、TNK-0001 の形にそろえる', () => {
+    for (const v of ['TNK-0001', 'tnk-0001', 'TNK0001', ' tnk - 0001 ', 'ＴＮＫ－０００１', '0001', '０００１']) assert.equal(normalizeMemberNo(v), 'TNK-0001', v);
+    assert.equal(normalizeMemberNo('TNK-12345'), 'TNK-12345');
+    for (const v of ['', 'TNK-', 'TNK-12', '12', 'ABC-0001', 'TNK-00a1', 'a@b.co']) assert.equal(normalizeMemberNo(v), null, v);
+  });
+
+  test('ログイン名：会員番号 ⇄ メールアドレスの形（実在しないドメイン）', () => {
+    assert.equal(memberEmail('TNK-0001'), 'tnk-0001@member.toneka.jp');
+    assert.equal(memberNoFromEmail('tnk-0001@member.toneka.jp'), 'TNK-0001');
+    assert.equal(memberNoFromEmail('TNK-0123@Member.Toneka.jp'), 'TNK-0123');
+    assert.equal(memberNoFromEmail('info@toneka.jp'), null);
+    assert.equal(memberNoFromEmail('tnk-0001@example.com'), null);
+  });
+
+  test('パスワード：8文字以上・72文字以内', () => {
+    assert.equal(passwordProblem('1234567'), 'パスワードは8文字以上にしてください。');
+    assert.equal(passwordProblem('12345678'), null);
+    assert.match(passwordProblem('a'.repeat(73)) ?? '', /72文字/);
   });
 });
 
@@ -734,6 +757,19 @@ describe('demoApi（本番のアクセス制御と同じ振る舞い）', async 
     await api.signOut();
     await login('erin@example.com');
     await assert.rejects(() => api.requestBooking({ date: closedDay, startTime: '15:00', menu: 'session60', note: '' }), /お休み|受付時間/);
+  });
+
+  test('会員番号ログイン：会員番号＋パスワードで入れる。違うパスワード・形の違う番号は入れない。パスワード変更の確認', async () => {
+    await assert.rejects(() => api.signInWithMemberNo('TNK-0001', 'wrong-password'), /会員番号かパスワードが違います/);
+    await assert.rejects(() => api.signInWithMemberNo('abc', DEMO_CODE), /会員番号を確認/);
+    await api.signInWithMemberNo('tnk0042', DEMO_CODE);
+    const me = await api.getMe();
+    assert.ok(me && me.email === 'tnk-0042@member.toneka.jp' && !me.isAdmin);
+    await assert.rejects(() => api.changePassword('short'), /8文字以上/);
+    await api.changePassword('long-enough-password');
+    await api.signOut();
+    assert.equal(await api.getMe(), null);
+    await assert.rejects(() => api.changePassword('long-enough-password'), /ログインしてください/);
   });
 });
 

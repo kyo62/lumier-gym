@@ -165,3 +165,41 @@ export function normalizeCode(raw: string): string | null {
   const code = raw.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/\s/g, '');
   return /^\d{6,10}$/.test(code) ? code : null;
 }
+
+/* ---- 会員番号ログイン ------------------------------------------------------ */
+
+/** 会員番号のログイン名に使う、実在しないメールアドレスのドメイン（メールは届かない・送らない） */
+export const MEMBER_EMAIL_DOMAIN = 'member.toneka.jp';
+/** パスワードの最小文字数 */
+export const MIN_PASSWORD_LENGTH = 8;
+
+const halfWidth = (raw: string) =>
+  raw
+    .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+    .replace(/[－ー−‐—]/g, '-')
+    .replace(/\s/g, '');
+
+/** 「TNK-0001」の形にそろえる。全角・小文字・ハイフンなし・数字だけ（0001）も受け付ける。読み取れなければ null */
+export function normalizeMemberNo(raw: string): string | null {
+  const v = halfWidth(raw).toUpperCase();
+  const m = /^(?:TNK-?)?(\d{4,})$/.exec(v);
+  return m ? `TNK-${m[1]}` : null;
+}
+
+/** 会員番号から、ログイン名（メールアドレスの形）を作る。例：TNK-0001 → tnk-0001@member.toneka.jp */
+export function memberEmail(memberNo: string): string {
+  return `${memberNo.toLowerCase()}@${MEMBER_EMAIL_DOMAIN}`;
+}
+
+/** ログイン名から、会員番号を取り出す。会員番号のログイン名でなければ null */
+export function memberNoFromEmail(email: string): string | null {
+  const m = new RegExp(`^(tnk-\\d{4,})@${MEMBER_EMAIL_DOMAIN.replace(/\./g, '\\.')}$`, 'i').exec(email.trim());
+  return m ? m[1].toUpperCase() : null;
+}
+
+/** パスワードの確認。問題がなければ null、あればお客様向けのメッセージ */
+export function passwordProblem(pw: string): string | null {
+  if (pw.length < MIN_PASSWORD_LENGTH) return `パスワードは${MIN_PASSWORD_LENGTH}文字以上にしてください。`;
+  if (pw.length > 72) return 'パスワードは72文字以内にしてください。';
+  return null;
+}

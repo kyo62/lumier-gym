@@ -4,20 +4,22 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/member/api';
 import { DEMO_CODE } from '@/lib/member/demoApi';
-import { isPlausibleEmail, normalizeCode } from '@/lib/member/inputs';
+import { isPlausibleEmail, normalizeCode, normalizeMemberNo } from '@/lib/member/inputs';
 import { site } from '@/config/site';
 import { Button, Field, Notice, inputClass, useSubmit } from './ui';
 
 const RESEND_SECONDS = 60;
 
 /**
- * ログイン画面。メールに届く数字のコードを入力する方式。
+ * ログイン画面。ふだんは「会員番号＋パスワード」。メールアドレスのご登録がある方（施術者など）は、
+ * メールに届く数字のコードを入力する方式でも入れる。
  *
  * メールのリンクをタップする方式にしていないのは、iPhone で「ホーム画面に追加」した
  * アプリの中では、メールのリンクがアプリではなく Safari で開いてしまい、
  * ログインがアプリ側に引き継がれないため。コードなら、アプリの中で完結する。
  */
 export function LoginPanel() {
+  const [mode, setMode] = useState<'number' | 'email'>('number');
   const [step, setStep] = useState<'email' | 'code'>('email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -67,7 +69,9 @@ export function LoginPanel() {
       </div>
 
       <div className="rounded-2xl border border-line bg-surface p-6">
-        {step === 'email' ? (
+        {mode === 'number' ? (
+          <NumberForm onSwitch={() => setMode('email')} />
+        ) : step === 'email' ? (
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -101,6 +105,9 @@ export function LoginPanel() {
             <Button type="submit" disabled={send.busy} className="w-full">
               {send.busy ? '送信しています…' : 'コードを送る'}
             </Button>
+            <button type="button" className="block w-full text-center text-xs text-muted underline underline-offset-4 hover:text-ink" onClick={() => setMode('number')}>
+              会員番号とパスワードでログインする
+            </button>
           </form>
         ) : (
           <form
@@ -164,7 +171,7 @@ export function LoginPanel() {
       {api.mode === 'demo' ? (
         <Notice tone="warn" className="mt-5">
           <b>デモモードです。</b>
-          どのメールアドレスでも、コードは <b className="font-mono">{DEMO_CODE}</b> で入れます。
+          会員番号（例：<span className="font-mono">TNK-0001</span>）でも、メールアドレスでも、コード／パスワードは <b className="font-mono">{DEMO_CODE}</b> で入れます。
           <br />
           <span className="font-mono">admin</span> で始まるメールアドレスだと、施術者メニューも確認できます。
         </Notice>
@@ -182,5 +189,72 @@ export function LoginPanel() {
         </Link>
       </p>
     </div>
+  );
+}
+
+/** 会員番号＋パスワードでログインする */
+function NumberForm({ onSwitch }: { onSwitch: () => void }) {
+  const [no, setNo] = useState('');
+  const [password, setPassword] = useState('');
+  const run = useSubmit();
+
+  const submit = async () => {
+    if (!normalizeMemberNo(no)) {
+      run.setError('会員番号を確認してください（例：TNK-0001）。');
+      return;
+    }
+    if (!password) {
+      run.setError('パスワードを入力してください。');
+      return;
+    }
+    // 成功すると、認証状態の変化を MemberApp が受け取って画面が切り替わる
+    await run.run(() => api.signInWithMemberNo(no, password), '');
+  };
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+      noValidate
+      className="space-y-5"
+    >
+      <div>
+        <h1 className="text-lg">会員ページにログイン</h1>
+        <p className="mt-3 text-xs leading-6 text-muted">サロンからお渡しした、会員番号とパスワードを入力してください。</p>
+      </div>
+      <Field label="会員番号" htmlFor="member-no">
+        <input
+          id="member-no"
+          autoComplete="username"
+          autoCapitalize="characters"
+          autoCorrect="off"
+          spellCheck={false}
+          value={no}
+          onChange={(e) => setNo(e.target.value)}
+          className={`${inputClass} font-mono tracking-wider`}
+          placeholder="TNK-0001"
+        />
+      </Field>
+      <Field label="パスワード" htmlFor="member-password">
+        <input
+          id="member-password"
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className={inputClass}
+        />
+      </Field>
+      {run.error ? <Notice tone="error">{run.error}</Notice> : null}
+      <Button type="submit" disabled={run.busy} className="w-full">
+        {run.busy ? '確認しています…' : 'ログイン'}
+      </Button>
+      <button type="button" className="block w-full text-center text-xs text-muted underline underline-offset-4 hover:text-ink" onClick={onSwitch}>
+        メールアドレスでログインする
+      </button>
+      <p className="text-center text-[11px] leading-6 text-muted">パスワードを忘れたときは、サロンまでご連絡ください。</p>
+    </form>
   );
 }

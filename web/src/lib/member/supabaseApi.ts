@@ -4,6 +4,7 @@ import type {
   MealInput, MealLog, MealType, MemberApi, MemberLogs, MemberSummary, Me, MySession, MyStatus,
   Video, VideoInput, VideoProvider, VideoVisibility, WorkoutInput, WorkoutLog,
 } from './types.ts';
+import { memberEmail, normalizeMemberNo, passwordProblem } from './inputs.ts';
 import { recordSession, removeSession, type KarteStore } from './karteService.ts';
 import { ticketFromInput, type Ticket } from './karteRules.ts';
 import type { AdminBooking, Booking, BookingMenu, BookingStatus, BusySlot } from './booking.ts';
@@ -257,6 +258,28 @@ export const supabaseApi: MemberApi = {
     const sb = await getClient();
     const { error } = await sb.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code, type: 'email' });
     if (error) throw new Error('コードが正しくないか、有効期限が切れています。');
+  },
+
+  async signInWithMemberNo(memberNo, password) {
+    const sb = await getClient();
+    const no = normalizeMemberNo(memberNo);
+    if (!no) throw new Error('会員番号を確認してください（例：TNK-0001）。');
+    const { error } = await sb.auth.signInWithPassword({ email: memberEmail(no), password });
+    if (error) {
+      console.error('[member]', error);
+      throw new Error(error.status === 429 ? '試行回数が多すぎます。しばらくしてから、もう一度お試しください。' : '会員番号かパスワードが違います。');
+    }
+  },
+
+  async changePassword(newPassword) {
+    const problem = passwordProblem(newPassword);
+    if (problem) throw new Error(problem);
+    const sb = await getClient();
+    const { error } = await sb.auth.updateUser({ password: newPassword });
+    if (error) {
+      console.error('[member]', error);
+      throw new Error('パスワードを変更できませんでした。ログインし直してから、もう一度お試しください。');
+    }
   },
 
   async signOut() {

@@ -211,6 +211,10 @@ export interface MemberApi {
   /** メールにログイン用コードを送る（登録済みかどうかは、呼び出し側に伝えない） */
   requestCode(email: string): Promise<void>;
   verifyCode(email: string, code: string): Promise<void>;
+  /** 会員番号（TNK-0001 など）とパスワードでログインする */
+  signInWithMemberNo(memberNo: string, password: string): Promise<void>;
+  /** ログイン中の会員が、自分のパスワードを変える */
+  changePassword(newPassword: string): Promise<void>;
   signOut(): Promise<void>;
   /** ログイン状態が変わったときに呼ばれる。戻り値で解除する */
   onAuthChange(callback: () => void): () => void;

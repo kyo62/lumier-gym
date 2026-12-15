@@ -4,6 +4,7 @@ import type {
   Video, VideoInput, WorkoutInput, WorkoutLog,
 } from './types.ts';
 import { toDateString, todayLocal } from './dates.ts';
+import { memberEmail, normalizeMemberNo, passwordProblem } from './inputs.ts';
 import { recordSession, removeSession, type KarteStore } from './karteService.ts';
 import { BOOKING_MENUS, isLateCancel, jstNow, toHM, toMinutes, validateRequest, type AdminBooking, type Booking, type BusySlot, type Closure } from './booking.ts';
 import { newTicket, ticketFromInput, ticketUsable, type Ticket } from './karteRules.ts';
@@ -319,6 +320,19 @@ export const demoApi: MemberApi = {
       db.session = user.id;
     });
     emit();
+  },
+
+  async signInWithMemberNo(memberNo, password) {
+    const no = normalizeMemberNo(memberNo);
+    if (!no) throw new Error('会員番号を確認してください（例：TNK-0001）。');
+    if (password !== DEMO_CODE) throw new Error('会員番号かパスワードが違います。');
+    await demoApi.verifyCode(memberEmail(no), DEMO_CODE);
+  },
+
+  async changePassword(newPassword) {
+    const problem = passwordProblem(newPassword);
+    if (problem) throw new Error(problem);
+    currentUser(load());
   },
 
   async signOut() {

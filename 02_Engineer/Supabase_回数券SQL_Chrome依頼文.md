@@ -65,3 +65,13 @@ Supabase（https://supabase.com）の、プロジェクト「toneka-member」で
 - SQL の場所：https://github.com/kyo62/lumier-gym/blob/claude/posture-salon-launch-rxlgl5/web/supabase/migrations/005_booking.sql
 - 実行後の確認：テーブル `bookings` と `booking_closures` ができていて、「RLS enabled」と出ている。
 - 実行前に、Supabase が「Paused」になっていないか確認する。
+
+---
+
+## 2026-12-15 追記：006（会員番号でのログイン）も実行する
+`web/supabase/migrations/006_member_no_link.sql` が追加された。**005 の実行が済んだあとに、同じ手順で 006 も1回だけ実行する**（実行順は 003 → 004 → 005 → 006）。
+- SQL の場所：https://github.com/kyo62/lumier-gym/blob/claude/posture-salon-launch-rxlgl5/web/supabase/migrations/006_member_no_link.sql
+- 内容：会員番号のログイン名（例 `tnk-0001@member.toneka.jp`）のアカウントを作ると、同じ番号のカルテに自動でひもづく。
+- 実行後の確認：エラーなく「Success」が出る。
+- Supabase の Authentication の設定で、**Email でのログイン（パスワード）が有効**であることを確認する（「Allow new users to sign up」はオフのまま）。
+- 実行前に、Supabase が「Paused」になっていないか確認する。

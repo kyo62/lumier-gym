@@ -7,6 +7,7 @@ import { formatDateJa, todayLocal } from '@/lib/member/dates';
 import { SESSION_CHOICES, TICKET_KINDS, TICKET_KIND_KEYS, EXPIRING_DAYS, daysLeft, pickTicket, usableCount, ticketExpired, ticketUsable, type Ticket, type TicketKind } from '@/lib/member/karteRules';
 import type { AdminClient, AdminClientInput, AdminSession } from '@/lib/member/types';
 import { SESSION_TYPE_LABELS } from '@/lib/member/karte';
+import { memberEmail } from '@/lib/member/inputs';
 import { Button, Card, ConfirmButton, EmptyState, Field, Loading, Notice, inputClass, useAsync, useSubmit } from './ui';
 
 /** 表現チェック：会員に見える欄（メニュー・ホームケア）に入れてはいけない言い方 */
@@ -371,14 +372,23 @@ function statusLabel(s: AdminSession): string {
 }
 
 function LinkSection({ client, reload }: { client: AdminClient; reload: () => void }) {
-  const [email, setEmail] = useState(client.email);
+  const loginName = memberEmail(client.code);
+  const [email, setEmail] = useState(loginName);
   const submit = useSubmit();
   return (
     <Card>
-      <h2 className="mb-1 text-base">会員ログインとのひもづけ</h2>
-      <p className="mb-4 text-[11px] leading-5 text-muted">ひもづけると、お客様がログインしたときに、このカルテの「見せる項目」だけが表示されます。先に、お客様のログインアカウントを作っておいてください。</p>
+      <h2 className="mb-1 text-base">会員ログイン</h2>
+      <p className="mb-4 text-[11px] leading-5 text-muted">
+        お客様は、<b>会員番号 {client.code}</b> とパスワードでログインします。ログインアカウントは、Supabase の管理画面で作ります（下の「ログイン名」を使います）。
+        カルテと同じ番号のアカウントは、<b>自動でこのカルテにひもづきます</b>。
+      </p>
+      <div className="mb-4 rounded-xl bg-sand/60 px-4 py-3 text-xs leading-6">
+        <p className="text-muted">Supabase の「Add user」に入れる内容</p>
+        <p>メール（ログイン名）：<span className="font-mono select-all">{loginName}</span></p>
+        <p>パスワード：こちらで決めた初期パスワード（8文字以上）／「Auto Confirm User」にチェック</p>
+      </div>
       {client.userId ? (
-        <Notice tone="success">ひもづけ済みです。</Notice>
+        <Notice tone="success">ログインアカウントと、ひもづけ済みです。</Notice>
       ) : (
         <form
           className="space-y-3"
@@ -389,7 +399,8 @@ function LinkSection({ client, reload }: { client: AdminClient; reload: () => vo
             if (ok) reload();
           }}
         >
-          <Field label="お客様のログイン用メールアドレス" htmlFor="l-email">
+          <p className="text-[11px] leading-5 text-muted">アカウントを作ったのに、ひもづいていないときは、下のボタンで手動でひもづけます（メールアドレスで作った会員は、そのメールアドレスを入れてください）。</p>
+          <Field label="ログイン名（メールアドレス）" htmlFor="l-email">
             <input id="l-email" type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
           </Field>
           {submit.error ? <Notice tone="error">{submit.error}</Notice> : null}

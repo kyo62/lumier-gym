@@ -36,5 +36,7 @@ $RUN_AS "${PSQL[@]}" -f "$HERE/tests/rls_test.sql" 2>&1 | sed -E 's/^psql:[^ ]+ 
 $RUN_AS "${PSQL[@]}" -f "$HERE/migrations/003_tickets.sql"
 $RUN_AS "${PSQL[@]}" -f "$HERE/migrations/004_next_visit.sql"
 $RUN_AS "${PSQL[@]}" -f "$HERE/migrations/005_booking.sql"
+$RUN_AS "${PSQL[@]}" -f "$HERE/migrations/006_member_no_link.sql"
 $RUN_AS "${PSQL[@]}" -f "$HERE/tests/karte_test.sql" 2>&1 | sed -E 's/^psql:[^ ]+ (NOTICE|ERROR): +//'
 $RUN_AS "${PSQL[@]}" -f "$HERE/tests/booking_test.sql" 2>&1 | sed -E "s/^psql:[^ ]+ (NOTICE|ERROR): +//"
+$RUN_AS "${PSQL[@]}" -f "$HERE/tests/member_no_test.sql" 2>&1 | sed -E 's/^psql:[^ ]+ (NOTICE|ERROR): +//'

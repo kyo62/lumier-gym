@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/member/api';
 import { todayLocal } from '@/lib/member/dates';
-import { parseDisplayName } from '@/lib/member/inputs';
+import { MIN_PASSWORD_LENGTH, memberNoFromEmail, parseDisplayName } from '@/lib/member/inputs';
 import { site } from '@/config/site';
 import { useMember } from '@/components/member/MemberApp';
 import { InstallGuide } from '@/components/member/InstallGuide';
@@ -51,9 +51,11 @@ export default function SettingsPage() {
         </p>
       </Card>
 
+      <PasswordCard />
+
       <Card className="space-y-3">
         <h2 className="text-base">アカウント</h2>
-        <p className="text-xs leading-6 text-muted">ログイン中：{me.email}</p>
+        <p className="text-xs leading-6 text-muted">{memberNoFromEmail(me.email) ? `会員番号：${memberNoFromEmail(me.email)}` : `ログイン中：${me.email}`}</p>
         <Button variant="outline" className="w-full" onClick={() => void api.signOut()}>
           ログアウト
         </Button>
@@ -180,5 +182,47 @@ function WithdrawConsent({ onDone }: { onDone: () => Promise<void> }) {
       />
       {submit.error ? <Notice tone="error">{submit.error}</Notice> : null}
     </div>
+  );
+}
+
+/** パスワードの変更（ログイン中の会員が、自分で変える） */
+function PasswordCard() {
+  const [pw, setPw] = useState('');
+  const [again, setAgain] = useState('');
+  const run = useSubmit();
+
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pw !== again) {
+      run.setError('確認用のパスワードが、一致しません。');
+      return;
+    }
+    const ok = await run.run(() => api.changePassword(pw), 'パスワードを変更しました');
+    if (ok) {
+      setPw('');
+      setAgain('');
+    }
+  };
+
+  return (
+    <Card className="space-y-3">
+      <h2 className="text-base">パスワードの変更</h2>
+      <p className="text-xs leading-6 text-muted">
+        最初にお渡ししたパスワードから、ご自身のものに変えられます（{MIN_PASSWORD_LENGTH}文字以上）。忘れたときは、サロンにご連絡ください。
+      </p>
+      <form onSubmit={onSubmit} className="space-y-3" noValidate>
+        <Field label="新しいパスワード" htmlFor="pw-new">
+          <input id="pw-new" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} className={inputClass} />
+        </Field>
+        <Field label="もう一度入力" htmlFor="pw-again">
+          <input id="pw-again" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} className={inputClass} />
+        </Field>
+        {run.error ? <Notice tone="error">{run.error}</Notice> : null}
+        {run.done ? <Notice tone="success">{run.done}</Notice> : null}
+        <Button type="submit" variant="outline" disabled={run.busy || !pw} className="w-full">
+          {run.busy ? '変更しています…' : 'パスワードを変更する'}
+        </Button>
+      </form>
+    </Card>
   );
 }

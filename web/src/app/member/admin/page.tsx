@@ -39,11 +39,12 @@ export default function AdminIndexPage() {
 
       <Card>
         <h2 className="mb-3 text-base">会員を追加するには</h2>
-        <p className="text-xs leading-7 text-muted">
-          会員のログインアカウントは、Supabase の管理画面で作成します（Authentication → Users → Add user → Create new user。
-          「Auto Confirm User」にチェック）。作成すると、その方のメールアドレスにログイン用コードが届くようになります。
-          手順のくわしくは、リポジトリの <span className="font-mono">web/README.md</span> の「会員ページ」をご覧ください。
-        </p>
+        <ol className="list-decimal space-y-1.5 pl-5 text-xs leading-7 text-muted">
+          <li>「カルテ」で、お客様のカルテを作ります。<b>会員番号</b>（TNK-0001 の形）が自動で付きます。</li>
+          <li>Supabase の管理画面で、Authentication → Users → Add user → Create new user。メールに、カルテに表示される<b>ログイン名</b>（例：tnk-0001@member.toneka.jp）、パスワードに初期パスワード（8文字以上）を入れ、「Auto Confirm User」にチェックします。</li>
+          <li>作ると、そのカルテに<b>自動でひもづきます</b>。お客様に、<b>会員番号と初期パスワード</b>をお伝えください。</li>
+        </ol>
+        <p className="mt-2 text-[11px] leading-6 text-muted">パスワードを忘れたお客様は、Supabase の同じ画面でそのユーザーを削除し、同じログイン名・新しいパスワードで作り直します（カルテとは自動で、もう一度ひもづきます）。メールアドレスで作った会員（コードでログイン）は、これまでどおり使えます。</p>
       </Card>
 
       <Notice tone="warn">
