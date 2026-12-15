@@ -44,7 +44,7 @@ export default function AdminIndexPage() {
           <li>Supabase の管理画面で、Authentication → Users → Add user → Create new user。メールに、カルテに表示される<b>ログイン名</b>（例：tnk-0001@member.toneka.jp）、パスワードに初期パスワード（8文字以上）を入れ、「Auto Confirm User」にチェックします。</li>
           <li>作ると、そのカルテに<b>自動でひもづきます</b>。お客様に、<b>会員番号と初期パスワード</b>をお伝えください。</li>
         </ol>
-        <p className="mt-2 text-[11px] leading-6 text-muted">パスワードを忘れたお客様は、Supabase の同じ画面でそのユーザーを削除し、同じログイン名・新しいパスワードで作り直します（カルテとは自動で、もう一度ひもづきます）。メールアドレスで作った会員（コードでログイン）は、これまでどおり使えます。</p>
+        <p className="mt-2 text-[11px] leading-6 text-muted">パスワードを忘れたお客様の再設定の手順は、リポジトリの 02_Engineer/会員番号ログイン.md をご覧ください（アカウントを削除すると、会員が入力した記録も消えるので、先にそちらの方法を試してください）。メールアドレスで作った会員（コードでログイン）は、これまでどおり使えます。</p>
       </Card>
 
       <Notice tone="warn">
