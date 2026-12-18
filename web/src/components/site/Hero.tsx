@@ -64,6 +64,12 @@ export function Hero() {
           </a>
         </div>
 
+        <figure className="mt-14 overflow-hidden rounded-2xl border border-line">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/photos/session-band.jpg" alt="完全個室でチューブを使い、姿勢を整えるセッションの様子" className="aspect-[4/3] w-full object-cover sm:aspect-[16/9]" />
+          <figcaption className="bg-surface px-5 py-3 text-[11px] leading-5 text-muted">完全個室・マンツーマン。呼吸と姿勢を整えるセッションの様子です。</figcaption>
+        </figure>
+
         <dl className="mt-16 grid max-w-2xl grid-cols-1 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-3">
           {[
             { label: 'アクセス', value: '名城公園駅', unit: '徒歩すぐ', sub: '名鉄瀬戸線「清水」駅からも歩けます' },
