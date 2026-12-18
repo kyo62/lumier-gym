@@ -30,6 +30,19 @@ export function Concept() {
           </ul>
         </Reveal>
 
+        <div className="mx-auto mt-14 grid max-w-3xl grid-cols-2 gap-4 sm:gap-6">
+          <figure className="overflow-hidden rounded-2xl border border-line">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/photos/session-wall.jpg" alt="壁を使って姿勢と体の使い方を確認するセッション" className="aspect-[9/16] w-full object-cover" />
+            <figcaption className="bg-surface px-4 py-3 text-[11px] leading-5 text-muted">姿勢と体の使い方を、一緒に確認します。</figcaption>
+          </figure>
+          <figure className="overflow-hidden rounded-2xl border border-line">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/photos/session-check.jpg" alt="自分のペースで姿勢を整える練習の様子" className="aspect-[9/16] w-full object-cover" />
+            <figcaption className="bg-surface px-4 py-3 text-[11px] leading-5 text-muted">自分で整えられるよう、練習を重ねます。</figcaption>
+          </figure>
+        </div>
+
         {/* 屋号の由来 */}
         <Reveal delay={100} className="mx-auto mt-14 max-w-xl text-center">
           <p className="text-[11px] tracking-[0.3em] text-brass uppercase">Name</p>
