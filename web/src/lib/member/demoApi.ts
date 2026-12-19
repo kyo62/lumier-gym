@@ -4,7 +4,7 @@ import type {
   Video, VideoInput, WorkoutInput, WorkoutLog,
 } from './types.ts';
 import { toDateString, todayLocal } from './dates.ts';
-import { memberEmail, normalizeMemberNo, passwordProblem } from './inputs.ts';
+import { memberEmail, normalizeMemberNo, passwordProblem, randomMemberNo } from './inputs.ts';
 import { recordSession, removeSession, type KarteStore } from './karteService.ts';
 import { BOOKING_MENUS, isLateCancel, jstNow, ticketProblem, toHM, toMinutes, validateRequest, type AdminBooking, type Booking, type BusySlot, type Closure } from './booking.ts';
 import { newTicket, ticketFromInput, ticketUsable, type Ticket } from './karteRules.ts';
@@ -130,10 +130,9 @@ function sampleSession(clientId: string, sessionDate: string, p: Partial<AdminSe
   };
 }
 
-/** カルテのコード（TNK-0001 の形）を、次の番号で作る */
+/** カルテのコードを、ランダムな6桁（TNK-123456 の形）で作る。本番（supabaseApi）と同じ */
 function nextCode(clients: AdminClient[]): string {
-  const max = clients.reduce((m, c) => Math.max(m, Number(/^TNK-(\d+)$/.exec(c.code)?.[1] ?? 0)), 0);
-  return `TNK-${String(max + 1).padStart(4, '0')}`;
+  return randomMemberNo(clients.map((c) => c.code));
 }
 
 /** デモ用：新しい会員に、サンプルのカルテをひもづける（会員画面の見え方を試せるように） */
@@ -324,7 +323,7 @@ export const demoApi: MemberApi = {
 
   async signInWithMemberNo(memberNo, password) {
     const no = normalizeMemberNo(memberNo);
-    if (!no) throw new Error('会員番号を確認してください（例：TNK-0001）。');
+    if (!no) throw new Error('会員番号を確認してください（例：TNK-123456）。');
     if (password !== DEMO_CODE) throw new Error('会員番号かパスワードが違います。');
     await demoApi.verifyCode(memberEmail(no), DEMO_CODE);
   },

@@ -4,7 +4,7 @@ import type {
   MealInput, MealLog, MealType, MemberApi, MemberLogs, MemberSummary, Me, MySession, MyStatus,
   Video, VideoInput, VideoProvider, VideoVisibility, WorkoutInput, WorkoutLog,
 } from './types.ts';
-import { memberEmail, normalizeMemberNo, passwordProblem } from './inputs.ts';
+import { memberEmail, normalizeMemberNo, passwordProblem, randomMemberNo } from './inputs.ts';
 import { recordSession, removeSession, type KarteStore } from './karteService.ts';
 import { ticketFromInput, type Ticket } from './karteRules.ts';
 import type { AdminBooking, Booking, BookingMenu, BookingStatus, BusySlot } from './booking.ts';
@@ -263,7 +263,7 @@ export const supabaseApi: MemberApi = {
   async signInWithMemberNo(memberNo, password) {
     const sb = await getClient();
     const no = normalizeMemberNo(memberNo);
-    if (!no) throw new Error('会員番号を確認してください（例：TNK-0001）。');
+    if (!no) throw new Error('会員番号を確認してください（例：TNK-123456）。');
     const { error } = await sb.auth.signInWithPassword({ email: memberEmail(no), password });
     if (error) {
       console.error('[member]', error);
@@ -496,9 +496,9 @@ export const supabaseApi: MemberApi = {
     if (input.id) {
       return toClient(unwrap(await sb.from('clients').update(clientRow(input)).eq('id', input.id).select('*, tickets(*)').single()) as Row);
     }
-    // コードは、いまの最大の番号 + 1（同時に作ると重なるが、DB の一意制約で止まる）
-    const codes = (unwrap(await sb.from('clients').select('code')) as Row[]).map((r) => Number(/^TNK-(\d+)$/.exec(str(r.code))?.[1] ?? 0));
-    const code = `TNK-${String(Math.max(0, ...codes) + 1).padStart(4, '0')}`;
+    // コードはランダムな6桁（連番だと会員数が分かってしまうため。同時に作って重なったら DB の一意制約で止まる）
+    const codes = (unwrap(await sb.from('clients').select('code')) as Row[]).map((r) => str(r.code));
+    const code = randomMemberNo(codes);
     return toClient(unwrap(await sb.from('clients').insert({ ...clientRow(input), code }).select('*, tickets(*)').single()) as Row);
   },
   async adminDeleteClient(id) {

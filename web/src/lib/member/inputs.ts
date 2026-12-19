@@ -186,7 +186,26 @@ export function normalizeMemberNo(raw: string): string | null {
   return m ? `TNK-${m[1]}` : null;
 }
 
-/** 会員番号から、ログイン名（メールアドレスの形）を作る。例：TNK-0001 → tnk-0001@member.toneka.jp */
+/**
+ * 新しい会員番号を、ランダムな6桁（TNK-100000〜TNK-999999）で作る。
+ * 連番だと会員数が分かってしまうため。既存の番号と重なったら引き直す。
+ * random は 0以上1未満を返す関数（テストで差し替えられる）。
+ */
+export function randomMemberNo(
+  existing: Iterable<string>,
+  random: () => number = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32,
+  maxAttempts = 100,
+): string {
+  const taken = new Set(existing);
+  for (let i = 0; i < maxAttempts; i++) {
+    const n = 100000 + Math.floor(random() * 900000);
+    const code = `TNK-${n}`;
+    if (!taken.has(code)) return code;
+  }
+  throw new Error('会員番号を作れませんでした。もう一度お試しください。');
+}
+
+/** 会員番号から、ログイン名（メールアドレスの形）を作る。例：TNK-123456 → tnk-123456@member.toneka.jp */
 export function memberEmail(memberNo: string): string {
   return `${memberNo.toLowerCase()}@${MEMBER_EMAIL_DOMAIN}`;
 }

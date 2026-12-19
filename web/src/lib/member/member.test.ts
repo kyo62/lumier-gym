@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { todayLocal, isValidDateString, formatDateJa, daysBetween, toDateString } from './dates.ts';
 import { parseVideoInput, embedUrl, directVideoUrl } from './video.ts';
-import { parseBodyForm, parseMealForm, parseWorkoutForm, parseActivityForm, parseComment, normalizeCode, isPlausibleEmail, normalizeMemberNo, memberEmail, memberNoFromEmail, passwordProblem } from './inputs.ts';
+import { parseBodyForm, parseMealForm, parseWorkoutForm, parseActivityForm, parseComment, normalizeCode, isPlausibleEmail, normalizeMemberNo, memberEmail, memberNoFromEmail, passwordProblem, randomMemberNo } from './inputs.ts';
 import { bodySeries, latestChange, yRange, groupByDate } from './stats.ts';
 import type { BodyLog } from './types.ts';
 import { availableStarts, slotStates, hoursFor, jstNow, menuTicketState, openDates, ticketProblem, validateRequest, isLateCancel, addDays, toHM, type BusySlot, type TicketLike } from './booking.ts';
@@ -180,6 +180,8 @@ describe('会員番号ログイン', () => {
   test('会員番号：全角・小文字・ハイフンなし・数字だけも、TNK-0001 の形にそろえる', () => {
     for (const v of ['TNK-0001', 'tnk-0001', 'TNK0001', ' tnk - 0001 ', 'ＴＮＫ－０００１', '0001', '０００１']) assert.equal(normalizeMemberNo(v), 'TNK-0001', v);
     assert.equal(normalizeMemberNo('TNK-12345'), 'TNK-12345');
+    assert.equal(normalizeMemberNo('TNK-482913'), 'TNK-482913', 'ランダム6桁の新しい番号');
+    assert.equal(normalizeMemberNo('482913'), 'TNK-482913', '数字だけでもよい');
     for (const v of ['', 'TNK-', 'TNK-12', '12', 'ABC-0001', 'TNK-00a1', 'a@b.co']) assert.equal(normalizeMemberNo(v), null, v);
   });
 
@@ -189,6 +191,17 @@ describe('会員番号ログイン', () => {
     assert.equal(memberNoFromEmail('TNK-0123@Member.Toneka.jp'), 'TNK-0123');
     assert.equal(memberNoFromEmail('info@toneka.jp'), null);
     assert.equal(memberNoFromEmail('tnk-0001@example.com'), null);
+  });
+
+  test('新規発行：ランダム6桁（先頭ゼロなし）で、既存と重なったら引き直す', () => {
+    assert.equal(randomMemberNo([], () => 0), 'TNK-100000');
+    assert.equal(randomMemberNo([], () => 0.999999), 'TNK-999999');
+    assert.match(randomMemberNo(['TNK-0001', 'TNK-0002']), /^TNK-[1-9]\d{5}$/);
+    // 1回目が既存と重なったら、2回目を採用する
+    const draws = [0, 0.5];
+    assert.equal(randomMemberNo(['TNK-100000'], () => draws.shift() ?? 0), 'TNK-550000');
+    // 何度引いても重なるなら、エラーにする（無限に回さない）
+    assert.throws(() => randomMemberNo(['TNK-100000'], () => 0, 3), /会員番号を作れませんでした/);
   });
 
   test('パスワード：8文字以上・72文字以内', () => {
@@ -724,7 +737,7 @@ describe('demoApi（本番のアクセス制御と同じ振る舞い）', async 
       targetLabel: '', targetDate: null, nextVisitOn: null, nextVisitTime: '', consentOn: today, purpose: '肩の張り', goal: '', intakeBody: '', posture: '秘密の見立て',
       homework: '呼吸を朝晩', internalNote: '内部メモ',
     });
-    assert.match(created.code, /^TNK-\d{4}$/);
+    assert.match(created.code, /^TNK-[1-9]\d{5}$/, '新規コードはランダム6桁（先頭ゼロなし）');
     const msg = await api.adminRecordSession(created.id, { sessionDate: today, choice: 'regular60', menu: '券なし', homecare: '', condition: '内部', share: false, waive: false });
     assert.match(msg, /使える60分の回数券がありません/, '券がなければ、回数は減らさない');
     await api.adminAddTicket(created.id, { kind: 't4', label: '', total: 0, remain: 0, purchasedOn: today, expiresOn: null });
