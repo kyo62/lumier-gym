@@ -1,10 +1,10 @@
 import { daysBetween, parseDateString, toDateString } from './dates.ts';
 
 /**
- * 予約の決まり（代表の決定・2026-12-14）。データベース側（supabase/migrations/005_booking.sql）にも同じ決まりがあり、
+ * 予約の決まり（代表の決定・2026-12-14、土日の開始は7:00に変更）。データベース側（supabase/migrations/005_booking.sql＋007_booking_weekend7.sql）にも同じ決まりがあり、
  * こちらは画面で「空いている枠」を出すためのもの。どちらかを変えるときは、両方を直す。
  *
- * ・受付は 2027-01-01 から。火 14:00〜22:00／土・日 8:00〜22:00。水・月・木・金は休み
+ * ・受付は 2027-01-01 から。火 14:00〜22:00／土・日 7:00〜22:00。水・月・木・金は休み
  * ・60分のセッションは90分枠、30分のセッションは45分枠。枠は22:00までに終わるものだけ
  * ・開始は30分刻み。開始の3時間前まで。60日先まで
  */
@@ -25,9 +25,9 @@ export const MAX_ACTIVE_BOOKINGS = 3;
 
 /** 曜日（0=日）ごとの受付時間（分）。ない曜日は休み */
 const WEEKLY: Record<number, { start: number; end: number }> = {
-  0: { start: 8 * 60, end: 22 * 60 },
+  0: { start: 7 * 60, end: 22 * 60 },
   2: { start: 14 * 60, end: 22 * 60 },
-  6: { start: 8 * 60, end: 22 * 60 },
+  6: { start: 7 * 60, end: 22 * 60 },
 };
 
 export const WEEKDAY_LABELS_JA = ['日', '月', '火', '水', '木', '金', '土'] as const;
@@ -79,22 +79,34 @@ export function hoursFor(date: string): { start: number; end: number } | null {
 
 const overlaps = (aStart: number, aEnd: number, bStart: number, bEnd: number) => aStart < bEnd && aEnd > bStart;
 
-/** 申し込める開始時刻（HH:mm）の一覧。埋まっている時間・過ぎた時間・開始3時間前を過ぎた時間は除く */
-export function availableStarts(date: string, menu: BookingMenu, busy: BusySlot[], now: Date = new Date()): string[] {
+/** 時間割表の1マス。free=空き（押せる）／busy=埋まっている／past=開始3時間前を過ぎた */
+export type SlotState = { start: string; state: 'free' | 'busy' | 'past' };
+
+/**
+ * その日の受付時間内の開始時刻（30分刻み）を全部、状態つきで返す（時間割表用）。
+ * 判定は availableStarts と同じ：枠（60分=90分／30分=45分）が埋まっている時間と重なれば busy、
+ * 開始3時間前を過ぎていれば past（重なっていても past を優先＝もう過ぎた時間としてグレーにする）。
+ * 休みの曜日・受付開始前・60日より先は空。
+ */
+export function slotStates(date: string, menu: BookingMenu, busy: BusySlot[], now: Date = new Date()): SlotState[] {
   const hours = hoursFor(date);
   if (!hours || date < BOOKING_OPEN_FROM) return [];
   const t = jstNow(now);
   if (daysBetween(t.date, date) > HORIZON_DAYS) return [];
   const slot = BOOKING_MENUS[menu].slotMinutes;
   const dayBusy = busy.filter((b) => b.date === date).map((b) => [toMinutes(b.start), toMinutes(b.end)] as const);
-  const out: string[] = [];
+  const out: SlotState[] = [];
   for (let m = hours.start; m + slot <= hours.end; m += SLOT_STEP_MINUTES) {
     const fromNow = daysBetween(t.date, date) * 1440 + m - t.minutes;
-    if (fromNow < LEAD_MINUTES) continue;
-    if (dayBusy.some(([s, e]) => overlaps(m, m + slot, s, e))) continue;
-    out.push(toHM(m));
+    const state = fromNow < LEAD_MINUTES ? 'past' : dayBusy.some(([s, e]) => overlaps(m, m + slot, s, e)) ? 'busy' : 'free';
+    out.push({ start: toHM(m), state });
   }
   return out;
+}
+
+/** 申し込める開始時刻（HH:mm）の一覧。埋まっている時間・過ぎた時間・開始3時間前を過ぎた時間は除く */
+export function availableStarts(date: string, menu: BookingMenu, busy: BusySlot[], now: Date = new Date()): string[] {
+  return slotStates(date, menu, busy, now).filter((s) => s.state === 'free').map((s) => s.start);
 }
 
 /** 受付している日（今日から先の、受付時間のある日）。休みの日は含まない */
