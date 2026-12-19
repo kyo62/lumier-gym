@@ -200,7 +200,7 @@ function NumberForm({ onSwitch }: { onSwitch: () => void }) {
 
   const submit = async () => {
     if (!normalizeMemberNo(no)) {
-      run.setError('会員番号を確認してください（例：TNK-0001）。');
+      run.setError('会員番号を確認してください（例：TNK-123456）。');
       return;
     }
     if (!password) {
@@ -234,7 +234,7 @@ function NumberForm({ onSwitch }: { onSwitch: () => void }) {
           value={no}
           onChange={(e) => setNo(e.target.value)}
           className={`${inputClass} font-mono tracking-wider`}
-          placeholder="TNK-0001"
+          placeholder="TNK-123456"
         />
       </Field>
       <Field label="パスワード" htmlFor="member-password">
