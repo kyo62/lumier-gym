@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/lib/member/api';
 import { formatDateJa, todayLocal } from '@/lib/member/dates';
 import {
-  BOOKING_MENUS, BOOKING_OPEN_FROM, HORIZON_DAYS, addDays, availableStarts, jstNow, openDates, toHM, toMinutes,
+  BOOKING_MENUS, BOOKING_OPEN_FROM, HORIZON_DAYS, addDays, availableStarts, jstNow, openDates, slotStates, toHM, toMinutes,
   type Booking, type BookingMenu, type BookingStatus,
 } from '@/lib/member/booking';
 import { Button, Card, ConfirmButton, EmptyState, Field, Loading, Notice, inputClass, useAsync, useSubmit } from './ui';
@@ -50,7 +50,7 @@ function NewBooking({ busy, reload }: { busy: { date: string; start: string; end
 
   const closed = useMemo(() => busy.filter((b) => b.start === '00:00' && b.end >= '23:59').map((b) => b.date), [busy]);
   const dates = useMemo(() => openDates(new Date(), closed), [closed]);
-  const starts = useMemo(() => (date ? availableStarts(date, menu, busy) : []), [date, menu, busy]);
+  const slots = useMemo(() => (date ? slotStates(date, menu, busy) : []), [date, menu, busy]);
   const slot = BOOKING_MENUS[menu].slotMinutes;
   const notYet = jstNow().date < BOOKING_OPEN_FROM;
 
@@ -123,31 +123,48 @@ function NewBooking({ busy, reload }: { busy: { date: string; start: string; end
             </ul>
           )}
           <p className="mt-2 text-[11px] leading-5 text-muted">
-            受付：火曜 14:00〜22:00／土・日曜 8:00〜22:00（水・月・木・金曜はお休みです）。開始の3時間前まで、{HORIZON_DAYS}日先までお選びいただけます。
+            受付：火曜 14:00〜22:00／土・日曜 7:00〜22:00（水・月・木・金曜はお休みです）。開始の3時間前まで、{HORIZON_DAYS}日先までお選びいただけます。
           </p>
         </fieldset>
 
         {date ? (
           <fieldset>
-            <legend className="mb-2 text-[11px] tracking-wider text-muted">{dateLabel(date)} の開始時間</legend>
-            {starts.length === 0 ? (
+            <legend className="mb-2 text-[11px] tracking-wider text-muted">{dateLabel(date)} の開始時間（時間割表）</legend>
+            <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted" aria-hidden>
+              <span className="flex items-center gap-1.5"><span className="inline-block size-3 rounded border border-line bg-surface" />空き（押せます）</span>
+              <span className="flex items-center gap-1.5"><span className="inline-block size-3 rounded border border-[#d8a7a0] bg-[#f3ddd9]" />埋まっています</span>
+              <span className="flex items-center gap-1.5"><span className="inline-block size-3 rounded border border-line bg-sand" />開始3時間前を過ぎた時間</span>
+            </div>
+            {slots.length === 0 ? (
               <p className="text-xs text-muted">この日の空きはありません。</p>
             ) : (
               <ul className="grid grid-cols-4 gap-2">
-                {starts.map((s) => (
+                {slots.map(({ start: s, state }) => (
                   <li key={s}>
                     <button
                       type="button"
+                      disabled={state !== 'free'}
                       onClick={() => setStart(s)}
                       aria-pressed={start === s}
-                      className={`tnum min-h-11 w-full rounded-xl border text-sm transition-colors ${start === s ? 'border-brass bg-brass-soft/60' : 'border-line bg-surface'}`}
+                      aria-label={state === 'busy' ? `${s} 埋まっています` : state === 'past' ? `${s} 開始3時間前を過ぎています` : `${s} 空き`}
+                      className={`tnum min-h-11 w-full rounded-xl border px-1 py-1.5 text-sm transition-colors ${
+                        state === 'busy'
+                          ? 'cursor-not-allowed border-[#d8a7a0] bg-[#f3ddd9] text-[#8a4a42]'
+                          : state === 'past'
+                            ? 'cursor-not-allowed border-line bg-sand text-muted'
+                            : start === s
+                              ? 'border-brass bg-brass-soft/60'
+                              : 'border-line bg-surface'
+                      }`}
                     >
                       {s}
+                      {state === 'busy' ? <span className="block text-[10px] leading-4">埋まっています</span> : null}
                     </button>
                   </li>
                 ))}
               </ul>
             )}
+            {slots.length > 0 && slots.every((s) => s.state !== 'free') ? <p className="mt-2 text-xs text-muted">この日の空きはありません。</p> : null}
             {start ? <p className="mt-2 text-xs text-ink">{dateLabel(date)} {start}〜{toHM(toMinutes(start) + slot)}（{slot}分の枠）</p> : null}
           </fieldset>
         ) : null}
