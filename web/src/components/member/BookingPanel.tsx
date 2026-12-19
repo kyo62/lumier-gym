@@ -1,12 +1,13 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { api } from '@/lib/member/api';
 import { formatDateJa, todayLocal } from '@/lib/member/dates';
 import {
-  BOOKING_MENUS, BOOKING_OPEN_FROM, HORIZON_DAYS, addDays, availableStarts, jstNow, openDates, slotStates, toHM, toMinutes,
+  BOOKING_MENUS, BOOKING_OPEN_FROM, HORIZON_DAYS, addDays, jstNow, toHM, toMinutes,
   type Booking, type BookingMenu, type BookingStatus,
 } from '@/lib/member/booking';
+import { BookingCalendar, type CalendarSelection } from './BookingCalendar';
 import { Button, Card, ConfirmButton, EmptyState, Field, Loading, Notice, inputClass, useAsync, useSubmit } from './ui';
 
 export const STATUS_LABELS: Record<BookingStatus, string> = {
@@ -42,40 +43,53 @@ export function BookingPanel() {
 
 function NewBooking({ busy, reload }: { busy: { date: string; start: string; end: string }[]; reload: () => void }) {
   const [menu, setMenu] = useState<BookingMenu>('session60');
-  const [date, setDate] = useState('');
-  const [start, setStart] = useState('');
+  const [selection, setSelection] = useState<CalendarSelection>(null);
   const [note, setNote] = useState('');
   const submit = useSubmit();
-  const [sent, setSent] = useState<string | null>(null);
+  const [sent, setSent] = useState<{ date: string; range: string; menu: BookingMenu } | null>(null);
 
-  const closed = useMemo(() => busy.filter((b) => b.start === '00:00' && b.end >= '23:59').map((b) => b.date), [busy]);
-  const dates = useMemo(() => openDates(new Date(), closed), [closed]);
-  const slots = useMemo(() => (date ? slotStates(date, menu, busy) : []), [date, menu, busy]);
   const slot = BOOKING_MENUS[menu].slotMinutes;
   const notYet = jstNow().date < BOOKING_OPEN_FROM;
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!selection) return;
+    const { date, start } = selection;
     const ok = await submit.run(async () => {
       await api.requestBooking({ date, startTime: start, menu, note });
     }, '申し込みを受け付けました');
     if (ok) {
-      setSent(`${dateLabel(date)} ${start}〜${toHM(toMinutes(start) + slot)}`);
-      setDate('');
-      setStart('');
+      setSent({ date, range: `${start}〜${toHM(toMinutes(start) + slot)}`, menu });
+      setSelection(null);
       setNote('');
       reload();
     }
   };
 
+  if (sent) {
+    return (
+      <Card className="text-center">
+        <h2 className="mb-3 text-base">お申し込みを受け付けました</h2>
+        <p className="tnum text-lg font-bold">{dateLabel(sent.date)}　{sent.range}</p>
+        <p className="mt-1 text-sm text-muted">{BOOKING_MENUS[sent.menu].label}（{BOOKING_MENUS[sent.menu].slotMinutes}分の枠）</p>
+        <p className="mx-auto mt-4 max-w-sm text-sm leading-7 text-muted">
+          代表が承認すると、ご予約が確定します。確定のご連絡は、公式LINEからお送りします。
+          承認の状況は、下の「ご予約の状況」でもご確認いただけます。
+        </p>
+        <div className="mt-6">
+          <Button type="button" onClick={() => setSent(null)}>別の日時を予約する</Button>
+        </div>
+      </Card>
+    );
+  }
+
   return (
     <Card>
       <h2 className="mb-1 text-base">新しく予約する</h2>
       <p className="mb-4 text-xs leading-6 text-muted">
-        メニューと日時を選んで、お申し込みください。<b>代表が承認すると、ご予約が確定します。</b>承認の結果は、このページでご確認いただけます。
+        メニューと日時を選んで、お申し込みください。<b>代表が承認すると、ご予約が確定します。</b>確定のご連絡は公式LINEからお送りします。
       </p>
-      {notYet ? <div className="mb-4"><Notice tone="warn">ご予約の受付は、2027年1月1日からです。</Notice></div> : null}
-      {sent ? <div className="mb-4"><Notice tone="success">{sent} で申し込みました。承認をお待ちください。</Notice></div> : null}
+      {notYet ? <div className="mb-4"><Notice tone="warn">ご予約の受付は、2027年1月1日からです。カレンダーで空き状況をご覧いただけます。</Notice></div> : null}
 
       <form onSubmit={onSubmit} className="space-y-5" noValidate>
         <fieldset>
@@ -85,7 +99,7 @@ function NewBooking({ busy, reload }: { busy: { date: string; start: string; end
               <button
                 key={k}
                 type="button"
-                onClick={() => { setMenu(k); setStart(''); }}
+                onClick={() => setMenu(k)}
                 aria-pressed={menu === k}
                 className={`rounded-xl border px-3 py-3 text-left text-sm transition-colors ${menu === k ? 'border-brass bg-brass-soft/60' : 'border-line bg-surface'}`}
               >
@@ -97,86 +111,20 @@ function NewBooking({ busy, reload }: { busy: { date: string; start: string; end
           <p className="mt-2 text-[11px] leading-5 text-muted">お着替えや、お部屋を整える時間を含めて、枠をお取りします。</p>
         </fieldset>
 
-        <fieldset>
-          <legend className="mb-2 text-[11px] tracking-wider text-muted">日付</legend>
-          {dates.length === 0 ? (
-            <EmptyState title="いま選べる日がありません" body="2027年1月から、ご予約を受け付けます。" />
-          ) : (
-            <ul className="flex flex-wrap gap-2">
-              {dates.map((d) => {
-                const free = availableStarts(d, menu, busy).length;
-                return (
-                  <li key={d}>
-                    <button
-                      type="button"
-                      disabled={free === 0}
-                      onClick={() => { setDate(d); setStart(''); }}
-                      aria-pressed={date === d}
-                      className={`min-h-11 rounded-xl border px-3 text-xs transition-colors disabled:opacity-40 ${date === d ? 'border-brass bg-brass-soft/60' : 'border-line bg-surface'}`}
-                    >
-                      {dateLabel(d)}
-                      {free === 0 ? <span className="block text-[10px] text-muted">満席</span> : null}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          <p className="mt-2 text-[11px] leading-5 text-muted">
-            受付：火曜 14:00〜22:00／土・日曜 7:00〜22:00（水・月・木・金曜はお休みです）。開始の3時間前まで、{HORIZON_DAYS}日先までお選びいただけます。
-          </p>
-        </fieldset>
-
-        {date ? (
-          <fieldset>
-            <legend className="mb-2 text-[11px] tracking-wider text-muted">{dateLabel(date)} の開始時間（時間割表）</legend>
-            <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted" aria-hidden>
-              <span className="flex items-center gap-1.5"><span className="inline-block size-3 rounded border border-line bg-surface" />空き（押せます）</span>
-              <span className="flex items-center gap-1.5"><span className="inline-block size-3 rounded border border-[#d8a7a0] bg-[#f3ddd9]" />埋まっています</span>
-              <span className="flex items-center gap-1.5"><span className="inline-block size-3 rounded border border-line bg-sand" />開始3時間前を過ぎた時間</span>
-            </div>
-            {slots.length === 0 ? (
-              <p className="text-xs text-muted">この日の空きはありません。</p>
-            ) : (
-              <ul className="grid grid-cols-4 gap-2">
-                {slots.map(({ start: s, state }) => (
-                  <li key={s}>
-                    <button
-                      type="button"
-                      disabled={state !== 'free'}
-                      onClick={() => setStart(s)}
-                      aria-pressed={start === s}
-                      aria-label={state === 'busy' ? `${s} 埋まっています` : state === 'past' ? `${s} 開始3時間前を過ぎています` : `${s} 空き`}
-                      className={`tnum min-h-11 w-full rounded-xl border px-1 py-1.5 text-sm transition-colors ${
-                        state === 'busy'
-                          ? 'cursor-not-allowed border-[#d8a7a0] bg-[#f3ddd9] text-[#8a4a42]'
-                          : state === 'past'
-                            ? 'cursor-not-allowed border-line bg-sand text-muted'
-                            : start === s
-                              ? 'border-brass bg-brass-soft/60'
-                              : 'border-line bg-surface'
-                      }`}
-                    >
-                      {s}
-                      {state === 'busy' ? <span className="block text-[10px] leading-4">埋まっています</span> : null}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {slots.length > 0 && slots.every((s) => s.state !== 'free') ? <p className="mt-2 text-xs text-muted">この日の空きはありません。</p> : null}
-            {start ? <p className="mt-2 text-xs text-ink">{dateLabel(date)} {start}〜{toHM(toMinutes(start) + slot)}（{slot}分の枠）</p> : null}
-          </fieldset>
-        ) : null}
-
         <Field label="ひとこと（任意）" htmlFor="b-note" hint="気になっていることなど、あればお書きください。">
           <textarea id="b-note" rows={2} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} className={inputClass} />
         </Field>
 
+        <fieldset>
+          <legend className="mb-2 text-[11px] tracking-wider text-muted">日時（カレンダー）</legend>
+          <BookingCalendar menu={menu} busy={busy} selection={selection} onSelect={setSelection} />
+          <p className="mt-2 text-[11px] leading-5 text-muted">
+            受付：火曜 14:00〜22:00／土・日曜 7:00〜22:00（月・水・木・金曜はお休みです）。開始の3時間前まで、{HORIZON_DAYS}日先までお選びいただけます。
+          </p>
+        </fieldset>
+
         {submit.error ? <Notice tone="error">{submit.error}</Notice> : null}
-        <Button type="submit" disabled={submit.busy || !date || !start} className="w-full">
-          {submit.busy ? '送信しています…' : 'この内容で申し込む'}
-        </Button>
+        {submit.busy ? <p className="text-center text-xs text-muted">送信しています…</p> : null}
       </form>
     </Card>
   );
