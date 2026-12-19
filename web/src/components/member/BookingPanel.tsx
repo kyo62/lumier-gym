@@ -4,8 +4,8 @@ import { useCallback, useState } from 'react';
 import { api } from '@/lib/member/api';
 import { formatDateJa, todayLocal } from '@/lib/member/dates';
 import {
-  BOOKING_MENUS, BOOKING_OPEN_FROM, HORIZON_DAYS, addDays, jstNow, toHM, toMinutes,
-  type Booking, type BookingMenu, type BookingStatus,
+  BOOKING_MENUS, BOOKING_OPEN_FROM, HORIZON_DAYS, addDays, jstNow, menuTicketState, ticketProblem, toHM, toMinutes,
+  type Booking, type BookingMenu, type BookingStatus, type TicketLike,
 } from '@/lib/member/booking';
 import { BookingCalendar, type CalendarSelection } from './BookingCalendar';
 import { Button, Card, ConfirmButton, EmptyState, Field, Loading, Notice, inputClass, useAsync, useSubmit } from './ui';
@@ -26,8 +26,10 @@ export const rangeLabel = (b: Pick<Booking, 'startTime' | 'endTime'>) => `${b.st
 export function BookingPanel() {
   const load = useCallback(async () => {
     const t = jstNow().date;
-    const [mine, busy] = await Promise.all([api.listMyBookings(), api.listBusy(t, addDays(t, HORIZON_DAYS))]);
-    return { mine, busy };
+    const [mine, busy, status, me] = await Promise.all([
+      api.listMyBookings(), api.listBusy(t, addDays(t, HORIZON_DAYS)), api.getMyStatus(), api.getMe(),
+    ]);
+    return { mine, busy, tickets: status?.tickets ?? [], isAdmin: me?.isAdmin ?? false };
   }, []);
   const { data, error, loading, reload } = useAsync(load);
 
@@ -35,14 +37,28 @@ export function BookingPanel() {
   if (error || !data) return <Notice tone="error">{error ?? '読み込めませんでした。'}</Notice>;
   return (
     <>
-      <NewBooking busy={data.busy} reload={reload} />
+      <NewBooking busy={data.busy} mine={data.mine} tickets={data.tickets} isAdmin={data.isAdmin} reload={reload} />
       <MyBookings list={data.mine} reload={reload} />
     </>
   );
 }
 
-function NewBooking({ busy, reload }: { busy: { date: string; start: string; end: string }[]; reload: () => void }) {
-  const [menu, setMenu] = useState<BookingMenu>('session60');
+const LINE_URL = 'https://lin.ee/rVyfqRH';
+
+function NewBooking({ busy, mine, tickets, isAdmin, reload }: {
+  busy: { date: string; start: string; end: string }[];
+  mine: Booking[];
+  tickets: TicketLike[];
+  isAdmin: boolean;
+  reload: () => void;
+}) {
+  const today = jstNow().date;
+  const states = {
+    session60: menuTicketState(tickets, 'session60', mine, today),
+    session30: menuTicketState(tickets, 'session30', mine, today),
+  };
+  const defaultMenu: BookingMenu = states.session60.canBook || !states.session30.hasTicket ? 'session60' : 'session30';
+  const [menu, setMenu] = useState<BookingMenu>(defaultMenu);
   const [selection, setSelection] = useState<CalendarSelection>(null);
   const [note, setNote] = useState('');
   const submit = useSubmit();
@@ -50,6 +66,13 @@ function NewBooking({ busy, reload }: { busy: { date: string; start: string; end
 
   const slot = BOOKING_MENUS[menu].slotMinutes;
   const notYet = jstNow().date < BOOKING_OPEN_FROM;
+  // 施術者（代表）は券チェック免除（テスト予約のため。DB側 008 と同じ）
+  const hasAnyTicket = states.session60.hasTicket || states.session30.hasTicket;
+  const blockedReason = isAdmin
+    ? null
+    : selection
+      ? ticketProblem(tickets, menu, selection.date, mine, today)
+      : states[menu].reason;
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,6 +106,28 @@ function NewBooking({ busy, reload }: { busy: { date: string; start: string; end
     );
   }
 
+  if (!isAdmin && !hasAnyTicket) {
+    return (
+      <Card>
+        <h2 className="mb-1 text-base">新しく予約する</h2>
+        <p className="text-sm leading-7 text-muted">
+          ご予約は回数券をお持ちの方がご利用いただけます。
+          体験のご希望や、回数券についてのご相談は、公式LINEからお気軽にどうぞ。
+        </p>
+        <div className="mt-5">
+          <a
+            href={LINE_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="block rounded-[10px] bg-brass px-4 py-3.5 text-center text-base font-bold text-white"
+          >
+            公式LINEで相談する
+          </a>
+        </div>
+      </Card>
+    );
+  }
+
   return (
     <Card>
       <h2 className="mb-1 text-base">新しく予約する</h2>
@@ -95,18 +140,30 @@ function NewBooking({ busy, reload }: { busy: { date: string; start: string; end
         <fieldset>
           <legend className="mb-2 text-[11px] tracking-wider text-muted">メニュー</legend>
           <div className="grid grid-cols-2 gap-2">
-            {(Object.keys(BOOKING_MENUS) as BookingMenu[]).map((k) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setMenu(k)}
-                aria-pressed={menu === k}
-                className={`rounded-xl border px-3 py-3 text-left text-sm transition-colors ${menu === k ? 'border-brass bg-brass-soft/60' : 'border-line bg-surface'}`}
-              >
-                {BOOKING_MENUS[k].label}
-                <span className="mt-0.5 block text-[11px] text-muted">{BOOKING_MENUS[k].slotMinutes}分の枠</span>
-              </button>
-            ))}
+            {(Object.keys(BOOKING_MENUS) as BookingMenu[]).map((k) => {
+              const st = states[k];
+              const selectable = isAdmin || st.hasTicket;
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  disabled={!selectable}
+                  onClick={() => { setMenu(k); setSelection(null); }}
+                  aria-pressed={menu === k}
+                  className={`rounded-xl border px-3 py-3 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${menu === k ? 'border-brass bg-brass-soft/60' : 'border-line bg-surface'}`}
+                >
+                  {BOOKING_MENUS[k].label}
+                  <span className="mt-0.5 block text-[11px] text-muted">
+                    {BOOKING_MENUS[k].slotMinutes}分の枠
+                    {isAdmin
+                      ? ''
+                      : st.hasTicket
+                        ? `／回数券の残り ${st.remain}回${st.booked > 0 ? `（先のご予約 ${st.booked}件）` : ''}`
+                        : `／${BOOKING_MENUS[k].minutes}分の回数券が必要です`}
+                  </span>
+                </button>
+              );
+            })}
           </div>
           <p className="mt-2 text-[11px] leading-5 text-muted">お着替えや、お部屋を整える時間を含めて、枠をお取りします。</p>
         </fieldset>
@@ -117,7 +174,7 @@ function NewBooking({ busy, reload }: { busy: { date: string; start: string; end
 
         <fieldset>
           <legend className="mb-2 text-[11px] tracking-wider text-muted">日時（カレンダー）</legend>
-          <BookingCalendar menu={menu} busy={busy} selection={selection} onSelect={setSelection} />
+          <BookingCalendar menu={menu} busy={busy} selection={selection} onSelect={setSelection} blockedReason={blockedReason} />
           <p className="mt-2 text-[11px] leading-5 text-muted">
             受付：火曜 14:00〜22:00／土・日曜 7:00〜22:00（月・水・木・金曜はお休みです）。開始の3時間前まで、{HORIZON_DAYS}日先までお選びいただけます。
           </p>

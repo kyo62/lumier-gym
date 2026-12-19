@@ -38,12 +38,14 @@ function mondayOf(date: string): string {
 }
 
 export function BookingCalendar({
-  menu, busy, selection, onSelect,
+  menu, busy, selection, onSelect, blockedReason = null,
 }: {
   menu: BookingMenu;
   busy: BusySlot[];
   selection: CalendarSelection;
   onSelect: (sel: CalendarSelection) => void;
+  /** 回数券の残り不足など、申し込めない理由。あるときは確定ボタンを無効にする */
+  blockedReason?: string | null;
 }) {
   const today = jstNow().date;
   const baseMonday = useMemo(() => mondayOf(today), [today]);
@@ -396,14 +398,16 @@ export function BookingCalendar({
             ? `${Number(selection.date.split('-')[1])}/${Number(selection.date.split('-')[2])}（${DOW[parseDateString(selection.date).getDay()]}） ${selection.start}〜${toHM(selStartMin + slot)}`
             : '時間を選んでください'}
         </div>
-        <div className={`mt-1 min-h-5 text-xs ${selState?.warn ? 'font-bold text-[#ffd9a8]' : 'opacity-90'}`} role={selState?.warn ? 'alert' : undefined}>
-          {!selection
+        <div className={`mt-1 min-h-5 text-xs ${blockedReason || selState?.warn ? 'font-bold text-[#ffd9a8]' : 'opacity-90'}`} role={blockedReason || selState?.warn ? 'alert' : undefined}>
+          {blockedReason
+            ? blockedReason
+            : !selection
             ? '火曜14:00〜22:00／土・日曜7:00〜22:00 が受付時間です'
             : tapAnchor
               ? `開始時刻を選びました。終了の目安をタップしてください（枠は${slot}分で固定です）。`
               : selState?.warn || `${BOOKING_MENUS[menu].label}・${slot}分の枠です。下のボタンでお申し込みください。`}
         </div>
-        <button type="submit" disabled={!selState?.ok}
+        <button type="submit" disabled={!selState?.ok || !!blockedReason}
           className="mt-2.5 block w-full rounded-[10px] bg-brass px-4 py-3.5 text-base font-bold text-white disabled:bg-[#6d7a70] disabled:text-[#cfd6cf]">
           この時間で予約する
         </button>
