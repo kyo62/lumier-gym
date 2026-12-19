@@ -6,7 +6,7 @@ import type {
 import { toDateString, todayLocal } from './dates.ts';
 import { memberEmail, normalizeMemberNo, passwordProblem } from './inputs.ts';
 import { recordSession, removeSession, type KarteStore } from './karteService.ts';
-import { BOOKING_MENUS, isLateCancel, jstNow, toHM, toMinutes, validateRequest, type AdminBooking, type Booking, type BusySlot, type Closure } from './booking.ts';
+import { BOOKING_MENUS, isLateCancel, jstNow, ticketProblem, toHM, toMinutes, validateRequest, type AdminBooking, type Booking, type BusySlot, type Closure } from './booking.ts';
 import { newTicket, ticketFromInput, ticketUsable, type Ticket } from './karteRules.ts';
 
 /**
@@ -668,6 +668,13 @@ export const demoApi: MemberApi = {
       const active = db.bookings.filter((b) => b.userId === me.id && (b.status === 'pending' || b.status === 'confirmed') && b.date >= today).length;
       const problem = validateRequest(input, busy, active);
       if (problem) throw new Error(problem);
+      // 回数券チェック（施術者は免除。本番DB 008 と同じ）
+      if (!me.isAdmin) {
+        const client = db.clients.find((c) => c.userId === me.id);
+        const mine = db.bookings.filter((b) => b.userId === me.id);
+        const ticketError = ticketProblem(client?.tickets ?? [], input.menu, input.date, mine, today);
+        if (ticketError) throw new Error(ticketError);
+      }
       const id = newId();
       const end = toHM(toMinutes(input.startTime) + BOOKING_MENUS[input.menu].slotMinutes);
       db.bookings.push({ id, userId: me.id, date: input.date, startTime: input.startTime, endTime: end, menu: input.menu, status: 'pending', note: input.note, adminNote: '', lateCancel: false });

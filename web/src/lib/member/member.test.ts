@@ -6,7 +6,7 @@ import { parseVideoInput, embedUrl, directVideoUrl } from './video.ts';
 import { parseBodyForm, parseMealForm, parseWorkoutForm, parseActivityForm, parseComment, normalizeCode, isPlausibleEmail, normalizeMemberNo, memberEmail, memberNoFromEmail, passwordProblem } from './inputs.ts';
 import { bodySeries, latestChange, yRange, groupByDate } from './stats.ts';
 import type { BodyLog } from './types.ts';
-import { availableStarts, slotStates, hoursFor, jstNow, openDates, validateRequest, isLateCancel, addDays, toHM, type BusySlot } from './booking.ts';
+import { availableStarts, slotStates, hoursFor, jstNow, menuTicketState, openDates, ticketProblem, validateRequest, isLateCancel, addDays, toHM, type BusySlot, type TicketLike } from './booking.ts';
 import {
   applySession, revertSession, newTicket, pickTicket, ticketUsable, ticketExpired, daysLeft, expiringSoon, usableCount, ticketFromInput, TICKET_KINDS,
   type Ticket,
@@ -425,6 +425,43 @@ describe('booking（予約の決まり）', () => {
     assert.equal(isLateCancel('2027-01-09', new Date('2027-01-08T14:59:00Z')), false); // 前日 23:59 JST
     assert.equal(isLateCancel('2027-01-09', new Date('2027-01-08T15:00:00Z')), true);  // 当日 0:00 JST
     assert.equal(toHM(1290), '21:30');
+  });
+
+  test('回数券：30分券のみ／60分券のみ／両方／なしで選べるメニューが決まる', () => {
+    const today = '2027-01-01';
+    const t30: TicketLike = { minutes: 30, remain: 2, expiresOn: '2027-03-01' };
+    const t60: TicketLike = { minutes: 60, remain: 4, expiresOn: '2027-04-01' };
+    // 30分券のみ
+    assert.equal(menuTicketState([t30], 'session30', [], today).canBook, true);
+    assert.equal(menuTicketState([t30], 'session60', [], today).hasTicket, false);
+    assert.match(ticketProblem([t30], 'session60', '2027-01-05', [], today) ?? '', /60分の回数券/);
+    // 60分券のみ（30分枠は取れない）
+    assert.equal(menuTicketState([t60], 'session60', [], today).canBook, true);
+    assert.equal(menuTicketState([t60], 'session30', [], today).hasTicket, false);
+    assert.match(ticketProblem([t60], 'session30', '2027-01-05', [], today) ?? '', /30分の回数券/);
+    // 両方
+    assert.equal(menuTicketState([t30, t60], 'session30', [], today).canBook, true);
+    assert.equal(menuTicketState([t30, t60], 'session60', [], today).canBook, true);
+    // なし（体験・新規は使えない）
+    assert.equal(menuTicketState([], 'session60', [], today).hasTicket, false);
+    assert.match(ticketProblem([], 'session60', '2027-01-05', [], today) ?? '', /公式LINE/);
+  });
+
+  test('回数券：期限切れ・予約日より前に切れる券・残り不足は申し込めない', () => {
+    const today = '2027-01-01';
+    const expired: TicketLike = { minutes: 60, remain: 3, expiresOn: '2026-12-31' };
+    assert.equal(menuTicketState([expired], 'session60', [], today).hasTicket, false);
+    const soon: TicketLike = { minutes: 60, remain: 3, expiresOn: '2027-01-04' };
+    assert.equal(ticketProblem([soon], 'session60', '2027-01-02', [], today), null, '期限内の予約日は可');
+    assert.match(ticketProblem([soon], 'session60', '2027-01-05', [], today) ?? '', /回数券がありません/, '予約日より前に切れる');
+    const one: TicketLike = { minutes: 60, remain: 1, expiresOn: null };
+    const booked = [{ menu: 'session60' as const, status: 'pending' as const, date: '2027-01-09' }];
+    assert.equal(menuTicketState([one], 'session60', booked, today).canBook, false, '残り1回で先の予約1件');
+    assert.match(ticketProblem([one], 'session60', '2027-01-16', booked, today) ?? '', /残り（1回）/);
+    const cancelled = [{ menu: 'session60' as const, status: 'cancelled' as const, date: '2027-01-09' }];
+    assert.equal(menuTicketState([one], 'session60', cancelled, today).canBook, true, '取り消しは数えない');
+    const otherMenu = [{ menu: 'session30' as const, status: 'confirmed' as const, date: '2027-01-09' }];
+    assert.equal(menuTicketState([one], 'session60', otherMenu, today).canBook, true, '別の長さの予約は数えない');
   });
 });
 

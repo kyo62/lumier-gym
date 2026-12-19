@@ -148,3 +148,69 @@ export function validateRequest(
 export function isLateCancel(bookingDate: string, now: Date = new Date()): boolean {
   return jstNow(now).date >= bookingDate;
 }
+
+/* ---- 回数券との紐づけ（2026-12-19 代表決定。DB側は 008_booking_ticket.sql） ----
+ * ・30分券の人は30分枠のみ、60分券の人は60分枠のみ。回数券がない人は予約できない
+ * ・券の期限は予約日まで有効なものだけ数える。残り回数を超える先の予約はできない
+ */
+
+export type TicketLike = { minutes: number; remain: number; expiresOn: string | null };
+
+export type MenuTicketState = {
+  /** その長さの、期限内・残りありの券の残り合計（今日時点） */
+  remain: number;
+  /** その長さの先の予約（承認待ち・確定）の件数 */
+  booked: number;
+  /** 券を持っているか（残り・期限内） */
+  hasTicket: boolean;
+  /** 新しく申し込めるか（残り > 先の予約件数） */
+  canBook: boolean;
+  /** 申し込めない理由（canBook のときは null） */
+  reason: string | null;
+};
+
+const usableFor = (t: TicketLike, minutes: number, onDate: string) =>
+  t.minutes === minutes && t.remain > 0 && (!t.expiresOn || t.expiresOn >= onDate);
+
+export function menuTicketState(
+  tickets: TicketLike[],
+  menu: BookingMenu,
+  bookings: Pick<Booking, 'menu' | 'status' | 'date'>[],
+  today: string,
+): MenuTicketState {
+  const minutes = BOOKING_MENUS[menu].minutes;
+  const remain = tickets.filter((t) => usableFor(t, minutes, today)).reduce((n, t) => n + t.remain, 0);
+  const booked = bookings.filter(
+    (b) => b.menu === menu && (b.status === 'pending' || b.status === 'confirmed') && b.date >= today,
+  ).length;
+  const hasTicket = remain > 0;
+  const canBook = remain > booked;
+  const reason = !hasTicket
+    ? `${minutes}分の回数券をお持ちの方がご予約いただけます。`
+    : !canBook
+      ? `回数券の残り（${remain}回）分のご予約が入っています。日程が過ぎてから、次のご予約をお取りください。`
+      : null;
+  return { remain, booked, hasTicket, canBook, reason };
+}
+
+/** 予約日を指定した券チェック。問題がなければ null（DB側 008 と同じ判定） */
+export function ticketProblem(
+  tickets: TicketLike[],
+  menu: BookingMenu,
+  date: string,
+  bookings: Pick<Booking, 'menu' | 'status' | 'date'>[],
+  today: string,
+): string | null {
+  const minutes = BOOKING_MENUS[menu].minutes;
+  const remain = tickets.filter((t) => usableFor(t, minutes, date)).reduce((n, t) => n + t.remain, 0);
+  if (remain === 0) {
+    return `このメニューの回数券がありません。ご予約は、${minutes}分の回数券をお持ちの方がご利用いただけます。体験のご希望は公式LINEからご相談ください。`;
+  }
+  const booked = bookings.filter(
+    (b) => b.menu === menu && (b.status === 'pending' || b.status === 'confirmed') && b.date >= today,
+  ).length;
+  if (remain <= booked) {
+    return `回数券の残り（${remain}回）分のご予約が入っています。日程が過ぎてから、次のご予約をお取りください。`;
+  }
+  return null;
+}
