@@ -392,7 +392,8 @@ export function BookingCalendar({
         枠の長さはメニューで決まります（60分＝90分の枠、30分＝45分の枠）。
       </p>
 
-      <div className="sticky bottom-0 z-20 mt-3 rounded-t-xl bg-[#234237] px-4 py-3.5 text-center text-white">
+      {/* 下部タブナビ（h-16＋safe-area）の上に貼り付ける。bottom-0 だとナビ（z-30）に隠れる */}
+      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 mt-3 rounded-xl bg-[#234237] px-4 py-3.5 text-center text-white shadow-lg">
         <div className="tnum text-lg font-bold">
           {selection
             ? `${Number(selection.date.split('-')[1])}/${Number(selection.date.split('-')[2])}（${DOW[parseDateString(selection.date).getDay()]}） ${selection.start}〜${toHM(selStartMin + slot)}`
