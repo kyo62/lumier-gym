@@ -266,7 +266,8 @@ export function BookingCalendar({
   const selStartMin = selection ? toMinutes(selection.start) : 0;
 
   return (
-    <div>
+    // 下部に常時表示の選択バー（fixed）の高さ分の余白を確保し、説明文が隠れないようにする
+    <div className="pb-56">
       <div className="mb-2 flex items-stretch justify-center" role="group" aria-label="週の移動">
         <button type="button" disabled={weekOffset <= 0} onClick={() => { setWeekOffset((w) => Math.max(0, w - 1)); setTapAnchor(null); }}
           className="rounded-l-xl border border-line bg-surface px-4 py-2 text-sm text-ink disabled:opacity-40" aria-label="前の週">＜</button>
@@ -392,30 +393,35 @@ export function BookingCalendar({
         枠の長さはメニューで決まります（60分＝90分の枠、30分＝45分の枠）。
       </p>
 
-      {/* 下部タブナビ（h-16＋safe-area）の上に貼り付ける。bottom-0 だとナビ（z-30）に隠れる */}
-      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 mt-3 rounded-xl bg-[#234237] px-4 py-3.5 text-center text-white shadow-lg">
+      {/* 最初から常時表示：下部タブナビ（h-16＋safe-area）のすぐ上に fixed で固定。
+          main（max-w-xl・px-5）と幅を揃える。form 内の DOM のままなので送信は壊れない */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20">
+        <div className="mx-auto w-full max-w-xl px-5">
+          <div className="pointer-events-auto rounded-xl bg-[#234237] px-4 py-3.5 text-center text-white shadow-lg">
         <div className="tnum text-lg font-bold">
           {selection
-            ? `${Number(selection.date.split('-')[1])}/${Number(selection.date.split('-')[2])}（${DOW[parseDateString(selection.date).getDay()]}） ${selection.start}〜${toHM(selStartMin + slot)}`
-            : '時間を選んでください'}
+              ? `${Number(selection.date.split('-')[1])}/${Number(selection.date.split('-')[2])}（${DOW[parseDateString(selection.date).getDay()]}） ${selection.start}〜${toHM(selStartMin + slot)}`
+              : '時間を選んでください'}
+          </div>
+          <div className={`mt-1 min-h-5 text-xs ${blockedReason || selState?.warn ? 'font-bold text-[#ffd9a8]' : 'opacity-90'}`} role={blockedReason || selState?.warn ? 'alert' : undefined}>
+            {blockedReason
+              ? blockedReason
+              : !selection
+              ? '火曜14:00〜22:00／土・日曜7:00〜22:00 が受付時間です'
+              : tapAnchor
+                ? `開始時刻を選びました。終了の目安をタップしてください（枠は${slot}分で固定です）。`
+                : selState?.warn || `${BOOKING_MENUS[menu].label}・${slot}分の枠です。下のボタンでお申し込みください。`}
+          </div>
+          <button type="submit" disabled={!selState?.ok || !!blockedReason}
+            className="mt-2.5 block w-full rounded-[10px] bg-brass px-4 py-3.5 text-base font-bold text-white disabled:bg-[#6d7a70] disabled:text-[#cfd6cf]">
+            この時間で予約する
+          </button>
+              <button type="button" disabled={!selection} onClick={clearSelection}
+                className="mx-auto mt-2 block rounded-full border border-white/55 px-5 py-1.5 text-[13px] text-white disabled:opacity-35">
+              選択を消す
+            </button>
+          </div>
         </div>
-        <div className={`mt-1 min-h-5 text-xs ${blockedReason || selState?.warn ? 'font-bold text-[#ffd9a8]' : 'opacity-90'}`} role={blockedReason || selState?.warn ? 'alert' : undefined}>
-          {blockedReason
-            ? blockedReason
-            : !selection
-            ? '火曜14:00〜22:00／土・日曜7:00〜22:00 が受付時間です'
-            : tapAnchor
-              ? `開始時刻を選びました。終了の目安をタップしてください（枠は${slot}分で固定です）。`
-              : selState?.warn || `${BOOKING_MENUS[menu].label}・${slot}分の枠です。下のボタンでお申し込みください。`}
-        </div>
-        <button type="submit" disabled={!selState?.ok || !!blockedReason}
-          className="mt-2.5 block w-full rounded-[10px] bg-brass px-4 py-3.5 text-base font-bold text-white disabled:bg-[#6d7a70] disabled:text-[#cfd6cf]">
-          この時間で予約する
-        </button>
-        <button type="button" disabled={!selection} onClick={clearSelection}
-          className="mx-auto mt-2 block rounded-full border border-white/55 px-5 py-1.5 text-[13px] text-white disabled:opacity-35">
-          選択を消す
-        </button>
       </div>
     </div>
   );
