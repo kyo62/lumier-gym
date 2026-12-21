@@ -172,7 +172,8 @@ function NewBooking({ busy, mine, tickets, isAdmin, reload }: {
           <textarea id="b-note" rows={2} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} className={inputClass} />
         </Field>
 
-        <fieldset>
+        {/* min-w-0: fieldset既定の最小幅でカレンダー(576px)がページ全体を横に広げるのを防ぐ */}
+        <fieldset className="min-w-0">
           <legend className="mb-2 text-[11px] tracking-wider text-muted">日時（カレンダー）</legend>
           <BookingCalendar menu={menu} busy={busy} selection={selection} onSelect={setSelection} blockedReason={blockedReason} />
           <p className="mt-2 text-[11px] leading-5 text-muted">

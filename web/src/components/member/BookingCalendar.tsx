@@ -267,7 +267,7 @@ export function BookingCalendar({
 
   return (
     // 下部に常時表示の選択バー（fixed）の高さ分の余白を確保し、説明文が隠れないようにする
-    <div className="pb-56">
+    <div className="min-w-0 max-w-full pb-56">
       <div className="mb-2 flex items-stretch justify-center" role="group" aria-label="週の移動">
         <button type="button" disabled={weekOffset <= 0} onClick={() => { setWeekOffset((w) => Math.max(0, w - 1)); setTapAnchor(null); }}
           className="rounded-l-xl border border-line bg-surface px-4 py-2 text-sm text-ink disabled:opacity-40" aria-label="前の週">＜</button>
@@ -293,7 +293,7 @@ export function BookingCalendar({
         <span className="flex items-center gap-1.5"><span className="inline-block h-3.5 w-5 rounded-sm bg-[#234237]" />選択中（{slot}分の枠）</span>
       </div>
 
-      <div ref={scrollRef} className="max-h-[68vh] overflow-auto rounded-xl border border-line bg-surface shadow-sm">
+      <div ref={scrollRef} className="max-h-[68vh] min-w-0 max-w-full overflow-auto rounded-xl border border-line bg-surface shadow-sm">
         <div
           className={`grid ${selecting ? 'outline-2 -outline-offset-2 outline-brass' : ''}`}
           style={{ gridTemplateColumns: `44px repeat(7, minmax(76px, 1fr))`, minWidth: 44 + 7 * 76 }}
