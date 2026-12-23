@@ -9,61 +9,57 @@
 :root{--bg:#f6f3ee;--ink:#2e2b27;--muted:#6f6961;--line:#d9d0c1;--brass:#a8894f;--sans:"Jost","Zen Kaku Gothic New",sans-serif;--jp:"Zen Kaku Gothic New","Hiragino Sans",sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{width:1080px;height:1350px;background:var(--bg);color:var(--ink);font-family:var(--jp);padding:36px 88px 30px;display:flex;flex-direction:column}
+body{width:1080px;height:1350px;background:var(--bg);color:var(--ink);font-family:var(--jp);padding:48px 88px 40px;display:flex;flex-direction:column}
 .head{display:flex;align-items:center;justify-content:space-between}
-.lock{display:inline-flex;align-items:center;gap:22px}
-.lock svg{width:108px;height:auto}
-.word{font-family:var(--sans);font-weight:500;font-size:48px;letter-spacing:.3em;line-height:1}
-.kana{font-size:17px;letter-spacing:.55em;opacity:.75;margin-top:10px;font-weight:500}
+.head img{height:122px;width:auto;display:block}
 .eyebrow{font-family:var(--sans);font-size:22px;letter-spacing:.35em;color:var(--brass);font-weight:500}
-h1{font-family:var(--sans);font-weight:400;font-size:46px;letter-spacing:.14em;margin:20px 0 2px}
+h1{font-family:var(--sans);font-weight:400;font-size:48px;letter-spacing:.14em;margin:30px 0 4px}
 .sub{font-size:23px;color:var(--muted);letter-spacing:.06em}
-.group{margin-top:9px}
-.glabel{font-size:19px;letter-spacing:.22em;color:var(--brass);font-weight:700;padding-bottom:10px;border-bottom:2px solid var(--ink)}
-.item{display:flex;align-items:baseline;justify-content:space-between;gap:24px;padding:3px 0;border-bottom:1px solid var(--line)}
-.item .n{font-size:26px;font-weight:700;letter-spacing:.04em}
-.item .d{font-size:16px;color:var(--muted);margin-top:3px;letter-spacing:.03em}
-.price{font-family:var(--sans);font-weight:500;font-size:36px;letter-spacing:.02em;white-space:nowrap;text-align:right}
+.group{margin-top:26px}
+.glabel{font-size:20px;letter-spacing:.22em;color:var(--brass);font-weight:700;padding-bottom:10px;border-bottom:2px solid var(--ink)}
+.item{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:14px 0;border-bottom:1px solid var(--line)}
+.item .n{font-size:30px;font-weight:700;letter-spacing:.04em}
+.item .n .badge{display:inline-block;margin-left:14px;font-size:16px;letter-spacing:.12em;color:var(--brass);border:1.5px solid var(--brass);border-radius:999px;padding:2px 14px;vertical-align:middle;font-weight:700}
+.item .d{font-size:18px;color:var(--muted);margin-top:5px;letter-spacing:.03em;line-height:1.5}
+.price{font-family:var(--sans);font-weight:500;font-size:44px;letter-spacing:.02em;white-space:nowrap;text-align:right;line-height:1.1}
 .price small{font-family:var(--jp);font-size:22px;margin-left:6px;color:var(--muted);font-weight:400}
-.price .per{display:block;font-family:var(--jp);font-size:16px;color:var(--muted);margin-top:0;font-weight:400}
-.bottom{margin-top:auto;border-top:2px solid var(--ink);padding-top:20px;display:flex;gap:36px;align-items:flex-end}.note{flex:1;font-size:17px;line-height:1.75;color:var(--muted)}.qrbox{width:122px;text-align:center;flex:none}.qr{width:122px;height:122px;display:block;background:#fff;padding:8px;border:1px solid var(--line)}.qrcap{font-size:15px;letter-spacing:.06em;margin-top:6px;color:var(--ink);font-weight:500}
+.price .per{display:block;font-family:var(--jp);font-size:17px;color:var(--muted);margin-top:4px;font-weight:400}
+.other{margin-top:22px;font-size:19px;line-height:1.7;color:var(--ink);background:#efe9de;border-radius:12px;padding:14px 22px}
+.bottom{margin-top:auto;border-top:2px solid var(--ink);padding-top:22px;display:flex;gap:36px;align-items:flex-end}
+.note{flex:1;font-size:17px;line-height:1.8;color:var(--muted)}
 .note b{color:var(--ink);font-weight:700}
-.foot{display:flex;justify-content:space-between;margin-top:10px;font-size:19px;letter-spacing:.12em;color:var(--muted)}
+.qrbox{width:132px;text-align:center;flex:none}
+.qr{width:132px;height:132px;display:block;background:#fff;padding:9px;border:1px solid var(--line)}
+.qrcap{font-size:15px;letter-spacing:.06em;margin-top:6px;color:var(--ink);font-weight:500}
+.foot{display:flex;justify-content:space-between;margin-top:14px;font-size:19px;letter-spacing:.12em;color:var(--muted)}
 </style></head><body>
 <div class="head">
-  <span class="lock">
-    <svg viewBox="0 0 94 36" aria-hidden="true"><rect x="2" y="2" width="90" height="32" rx="16" fill="none" stroke="#2e2b27" stroke-width="2.4"/><line x1="37" y1="2" x2="37" y2="34" stroke="#2e2b27" stroke-width="2.4"/><line x1="57" y1="2" x2="57" y2="34" stroke="#2e2b27" stroke-width="2.4"/><circle cx="47" cy="18" r="5.2" fill="#a8894f"/></svg>
-    <span><div class="word">TONEKA</div><div class="kana">トネカ</div></span>
-  </span>
+  <img src="../ロゴ案_D2とトネコ/画像/TONEKA_ロゴ_背景透明_明るい面用.png" alt="TONEKA">
   <span class="eyebrow">MENU &amp; PRICE</span>
 </div>
 <h1>メニュー・料金</h1>
 <div class="sub">すべて税込　／　入会金・事務手数料はいただきません</div>
 
 <div class="group">
-  <div class="glabel">継続してお通いいただく方へ</div>
-  <div class="item"><div><div class="n">月4回</div><div class="d">週1回のペース。姿勢の記録と経過の確認つき</div></div><div class="price">32,000<small>円／月</small><span class="per">1回あたり 8,000円</span></div></div>
-  <div class="item"><div><div class="n">月2回</div><div class="d">隔週のペース。整った状態を保つプラン</div></div><div class="price">17,000<small>円／月</small><span class="per">1回あたり 8,500円</span></div></div>
-  <div class="item"><div><div class="n">回数券</div><div class="d">4回〜　購入日から2か月有効　お支払いは当日、店頭で</div></div><div class="price">35,200<small>円〜（4回）</small><span class="per">1回あたり 8,800円</span></div></div>
+  <div class="glabel">回数券</div>
+  <div class="item"><div><div class="n">2回券（30分）</div><div class="d">まずは短い時間で整えたい方、お試しに　購入日から2か月有効</div></div><div class="price">9,400<small>円／2回</small><span class="per">1回あたり 4,700円（30分）</span></div></div>
+  <div class="item"><div><div class="n">4回券<span class="badge">おすすめ</span></div><div class="d">60分 × 4回　姿勢と呼吸にじっくり向き合う　購入日から3か月有効</div></div><div class="price">35,200<small>円／4回</small><span class="per">1回あたり 8,800円</span></div></div>
+  <div class="item"><div><div class="n">8回券</div><div class="d">60分 × 8回　整った状態をつくっていく　購入日から4か月有効</div></div><div class="price">65,600<small>円／8回</small><span class="per">1回あたり 8,200円</span></div></div>
 </div>
 
 <div class="group">
-  <div class="glabel">単発でのご利用</div>
+  <div class="glabel">1回だけ受けたい方へ</div>
   <div class="item"><div><div class="n">初回体験</div><div class="d">はじめての方へ　60分</div></div><div class="price">3,300<small>円</small></div></div>
-  <div class="item"><div><div class="n">都度ビジター</div><div class="d">店舗　60分</div></div><div class="price">12,000<small>円</small></div></div>
-  <div class="item"><div><div class="n">オンライン</div><div class="d">ご自宅から　50分</div></div><div class="price">10,000<small>円</small></div></div>
+  <div class="item"><div><div class="n">都度ビジター</div><div class="d">店舗　60分</div></div><div class="price">10,000<small>円</small></div></div>
 </div>
 
-<div class="group">
-  <div class="glabel">ペア・ご家族で</div>
-  <div class="item"><div><div class="n">ペア　月4回</div><div class="d">2名でご入会（1枠を2名でシェア・60分）</div></div><div class="price">27,200<small>円／人・月</small><span class="per">1回あたり 6,800円</span></div></div>
-  <div class="item"><div><div class="n">家族割　月6回</div><div class="d">ご家族で回数をシェア（繰越なし）</div></div><div class="price">46,200<small>円／月</small></div></div>
-  <div class="item"><div><div class="n">家族割　月8回</div><div class="d">ご家族で回数をシェア（繰越なし）</div></div><div class="price">61,600<small>円／月</small></div></div>
-</div>
+<div class="other">オンライン・コンディショニングストレッチ・ペア／ご家族でのご利用は、別途ご案内します。LINEでお問い合わせください。</div>
 
 <div class="bottom"><div class="note">
-  <b>施術は60分です。</b>前後のお着替え・おくつろぎの時間と、お部屋を整える時間をあけるため、ご予約は1回につき<b>90分の枠</b>をお取りします。（オンラインは60分の枠）<br>
-  完全予約制・1対1・完全個室
-</div><div class="qrbox"><svg class="qr" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 25" shape-rendering="crispEdges"><path fill="#ffffff" d="M0 0h25v25H0z"/><path stroke="#000000" d="M0 0.5h7m2 0h4m1 0h1m1 0h1m1 0h7M0 1.5h1m5 0h1m3 0h2m2 0h2m2 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m3 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m1 0h7m1 0h1m1 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h1m2 0h1m1 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m1 0h9m1 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M8 7.5h1m1 0h3m1 0h1M0 8.5h1m1 0h5m6 0h4m1 0h5M1 9.5h2m4 0h1m1 0h1m2 0h5m2 0h1m3 0h1M3 10.5h1m2 0h3m2 0h2m2 0h2m4 0h1m1 0h2M0 11.5h2m1 0h3m4 0h3m1 0h1m1 0h5m3 0h1M0 12.5h5m1 0h5m3 0h1m2 0h2m1 0h1m1 0h3M0 13.5h1m1 0h1m1 0h1m3 0h1m3 0h1m1 0h1m4 0h1m1 0h1m1 0h1M0 14.5h1m1 0h1m1 0h3m1 0h2m5 0h3m1 0h3m1 0h2M0 15.5h1m1 0h2m1 0h1m1 0h3m2 0h1m2 0h2m2 0h2m3 0h1M0 16.5h1m3 0h4m1 0h2m1 0h9m1 0h1M8 17.5h2m5 0h2m3 0h2M0 18.5h7m4 0h2m1 0h1m1 0h1m1 0h1m1 0h1m1 0h3M0 19.5h1m5 0h1m1 0h4m4 0h1m3 0h2M0 20.5h1m1 0h3m1 0h1m1 0h1m1 0h2m3 0h6m1 0h3M0 21.5h1m1 0h3m1 0h1m1 0h2m2 0h2m4 0h1m1 0h5M0 22.5h1m1 0h3m1 0h1m1 0h3m2 0h2m6 0h2m1 0h1M0 23.5h1m5 0h1m5 0h2m1 0h3m1 0h3m2 0h1M0 24.5h7m1 0h1m1 0h1m1 0h1m1 0h1m4 0h6"/></svg><div class="qrcap">LINEはこちら</div></div></div>
+  <b>60分のセッションは90分、30分のセッションは45分の枠</b>をお取りします。お着替えやゆっくりお過ごしいただく時間、お部屋を整える時間を含みます。<br>
+  完全予約制・1対1・完全個室　／　火 14:00〜22:00　土・日 7:00〜22:00<br>
+  当サロンのメニューは、痛みや症状を取り除くことを目的とした医療行為ではありません。
+</div><div class="qrbox"><svg class="qr" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 25" shape-rendering="crispEdges"><path fill="#ffffff" d="M0 0h25v25H0z"/><path stroke="#000000" d="M0 0.5h7m4 0h1m1 0h2m1 0h1m1 0h7M0 1.5h1m5 0h1m2 0h2m1 0h1m2 0h1m2 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m1 0h4m2 0h1m1 0h1m1 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h5m1 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h2m1 0h2m2 0h2m1 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m1 0h1m2 0h5m2 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M8 7.5h1m3 0h1M0 8.5h1m1 0h5m5 0h5m1 0h5M2 9.5h1m4 0h1m2 0h2m2 0h1m1 0h1m2 0h1m3 0h1M6 10.5h1m3 0h2m3 0h2m4 0h1m1 0h2M0 11.5h1m1 0h1m1 0h2m3 0h1m4 0h1m1 0h5m3 0h1M1 12.5h1m1 0h1m2 0h4m1 0h1m2 0h1m2 0h2m1 0h1m1 0h3M0 13.5h2m3 0h1m6 0h1m1 0h1m4 0h1m1 0h1m1 0h1M0 14.5h1m3 0h7m2 0h1m1 0h3m1 0h3m1 0h2M0 15.5h1m1 0h2m3 0h3m2 0h1m2 0h2m2 0h2m3 0h1M0 16.5h1m2 0h2m1 0h1m2 0h1m2 0h1m1 0h7m1 0h1M8 17.5h2m3 0h1m1 0h2m3 0h2M0 18.5h7m2 0h1m1 0h2m3 0h1m1 0h1m1 0h1m1 0h3M0 19.5h1m5 0h1m1 0h1m1 0h2m4 0h1m3 0h2M0 20.5h1m1 0h3m1 0h1m1 0h1m1 0h2m3 0h6m1 0h3M0 21.5h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h2m4 0h1m1 0h5M0 22.5h1m1 0h3m1 0h1m1 0h2m3 0h2m6 0h2m1 0h1M0 23.5h1m5 0h1m2 0h1m2 0h2m1 0h3m1 0h3m2 0h1M0 24.5h7m1 0h1m3 0h1m1 0h1m4 0h6"/></svg>
+<div class="qrcap">LINEはこちら</div></div></div>
 <div class="foot"><span>名古屋市北区　名城公園駅すぐ</span><span>がんばる前にまず整える。</span></div>
 </body></html>
