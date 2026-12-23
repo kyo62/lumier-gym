@@ -1,15 +1,18 @@
 'use client';
 
+import Link from 'next/link';
 import { api } from '@/lib/member/api';
 import { formatDateFullJa, formatDateJa } from '@/lib/member/dates';
 import { SESSION_TYPE_LABELS } from '@/lib/member/karte';
 import { EXPIRING_DAYS, daysLeft } from '@/lib/member/karteRules';
 import { todayLocal } from '@/lib/member/dates';
+import { STATUS_LABELS, rangeLabel } from '@/components/member/BookingPanel';
 import { Card, EmptyState, Loading, Notice, PageTitle, useAsync } from '@/components/member/ui';
 
 export default function KartePage() {
   const status = useAsync(api.getMyStatus);
   const sessions = useAsync(api.listMySessions);
+  const bookings = useAsync(api.listMyBookings);
 
   if (status.loading || sessions.loading) return <Loading />;
   if (status.error || sessions.error) return <Notice tone="error">{status.error ?? sessions.error}</Notice>;
@@ -25,26 +28,45 @@ export default function KartePage() {
   }
 
   const today = todayLocal();
+  // これからの予約（承認待ち・確定）のうち、いちばん近いもの。予約の取得に失敗しても、カルテの表示は止めない
+  const nextBooking = (bookings.data ?? [])
+    .filter((b) => (b.status === 'pending' || b.status === 'confirmed') && b.date >= today)
+    .sort((a, b) => (a.date + a.startTime < b.date + b.startTime ? -1 : 1))[0];
 
   return (
     <div className="space-y-6">
       <PageTitle eyebrow="Karte" title="カルテ" />
 
-      {s.nextVisitOn && s.nextVisitOn >= today ? (
-<Card>
-<h2 className="mb-3 text-base">次回のご予約</h2>
-<p className="text-lg">
-{formatDateFullJa(s.nextVisitOn)}
-{s.nextVisitTime ? <span className="ml-2">{s.nextVisitTime}〜</span> : null}
-</p>
-<p className="mt-2 text-[11px] leading-5 text-muted">変更・キャンセルは、LINEでお知らせください。</p>
-</Card>
-) : null}
+      {nextBooking ? (
+        <Card>
+          <h2 className="mb-3 text-base">次回のご予約</h2>
+          <p className="text-lg">
+            {formatDateFullJa(nextBooking.date)}
+            <span className="ml-2">{rangeLabel(nextBooking)}</span>
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            {STATUS_LABELS[nextBooking.status]}
+            {nextBooking.status === 'pending' ? '（代表の承認をお待ちください）' : ''}
+          </p>
+          <p className="mt-2 text-[11px] leading-5 text-muted">
+            変更・取り消しは、<Link href="/member/booking" className="text-brass underline underline-offset-4">ご予約の画面</Link>から、またはLINEでお知らせください。
+          </p>
+        </Card>
+      ) : s.nextVisitOn && s.nextVisitOn >= today ? (
+        <Card>
+          <h2 className="mb-3 text-base">次回のご予約</h2>
+          <p className="text-lg">
+            {formatDateFullJa(s.nextVisitOn)}
+            {s.nextVisitTime ? <span className="ml-2">{s.nextVisitTime}〜</span> : null}
+          </p>
+          <p className="mt-2 text-[11px] leading-5 text-muted">変更・キャンセルは、LINEでお知らせください。</p>
+        </Card>
+      ) : null}
 
-<Card>
+      <Card>
 <h2 className="mb-4 text-base">回数券</h2>
         {s.tickets.length === 0 ? (
-          <p className="text-sm leading-7 text-muted">いま使える回数券はありません。ご希望の際は、LINEまたはお電話でお知らせください。</p>
+          <p className="text-sm leading-7 text-muted">いま使える回数券はありません。ご希望の際は、LINEまたはメールでお知らせください。</p>
         ) : (
           <ul className="space-y-3">
             {s.tickets.map((t) => {

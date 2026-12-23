@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Container, ReserveButton, TextLink } from './primitives';
 import { Reveal } from './Reveal';
 import { booking, site, sections } from '@/config/site';
@@ -77,18 +78,22 @@ export function ReserveCta() {
             </p>
           </div>
 
-          {/* 2回目以降・会員の方：Squareの予約ページ */}
+          {/* 2回目以降・会員の方：会員ページから予約（相談はLINE・メール） */}
           <p className="mt-12 mb-5 text-xs tracking-wider text-muted">2回目以降・会員の方</p>
-          <div>
-            <ReserveButton>{booking.squareUrl ? 'オンラインで予約する' : undefined}</ReserveButton>
+          <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+            <Link
+              href="/member/booking"
+              className="inline-flex items-center rounded-full bg-ink px-8 py-3 text-sm tracking-wider text-canvas transition-colors hover:bg-brass"
+            >
+              会員ページからご予約
+            </Link>
+            <ReserveButton variant="outline">{booking.squareUrl ? 'オンラインで予約する' : undefined}</ReserveButton>
           </div>
-
-          {!booking.squareUrl ? (
-            <p className="mt-6 text-xs leading-7 text-muted">
-              {/* Squareの予約ページを作成したら config/site.ts の booking.squareUrl に設定すると、この表示は消えます */}
-              2回目以降の方も、LINEまたはメールでご予約ください。
-            </p>
-          ) : null}
+          <p className="mt-6 text-xs leading-7 text-muted">
+            回数券をお持ちの会員の方は、会員ページから空いている日時を選んで、お申し込みいただけます。
+            <br />
+            代表が承認すると、ご予約が確定します。
+          </p>
         </Reveal>
       </Container>
     </section>

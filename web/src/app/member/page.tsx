@@ -6,11 +6,11 @@ import { ArrowRight, Check, MessageCircle, PlayCircle } from 'lucide-react';
 import { api } from '@/lib/member/api';
 import { formatDateJa, todayLocal } from '@/lib/member/dates';
 import { EXPIRING_DAYS, daysLeft } from '@/lib/member/karteRules';
-import { booking } from '@/config/site';
+import { site } from '@/config/site';
 import { useMember } from '@/components/member/MemberApp';
 import { InstallGuide } from '@/components/member/InstallGuide';
 import { Card, Loading, PageTitle, useAsync } from '@/components/member/ui';
-import { ReserveButton } from '@/components/site/primitives';
+import { STATUS_LABELS, dateLabel, rangeLabel } from '@/components/member/BookingPanel';
 
 export default function MemberHomePage() {
   const { me } = useMember();
@@ -20,16 +20,7 @@ export default function MemberHomePage() {
     <div className="space-y-6">
       <PageTitle eyebrow="Welcome" title={name ? `${name} さん、こんにちは` : 'こんにちは'} lead="今日も、まず整えるところから。" />
 
-      <Card className="text-center">
-        <p className="text-[11px] tracking-[0.3em] text-brass uppercase">Reservation</p>
-        <h2 className="mt-2 text-lg">次回のご予約</h2>
-        <p className="mt-2 mb-5 text-xs leading-6 text-muted">
-          ご予約と変更は、こちらからご連絡ください。
-          <br />
-          {booking.cancelPolicy}
-        </p>
-        <ReserveButton className="w-full">ご予約はこちら</ReserveButton>
-      </Card>
+      <NextBookingCard />
 
       <KarteCard />
       <TodayCard />
@@ -173,6 +164,46 @@ function NewVideos() {
           </li>
         ))}
       </ul>
+    </Card>
+  );
+}
+
+/** 次回のご予約：これからの予約（承認待ち・確定）のうち、いちばん近いもの。なければ、予約画面への案内 */
+function NextBookingCard() {
+  const { data, loading } = useAsync(api.listMyBookings);
+  const today = todayLocal();
+  const next = (data ?? [])
+    .filter((b) => (b.status === 'pending' || b.status === 'confirmed') && b.date >= today)
+    .sort((a, b) => (a.date + a.startTime < b.date + b.startTime ? -1 : 1))[0];
+
+  return (
+    <Card className="text-center">
+      <p className="text-[11px] tracking-[0.3em] text-brass uppercase">Reservation</p>
+      <h2 className="mt-2 text-lg">次回のご予約</h2>
+      {loading ? null : next ? (
+        <>
+          <p className="mt-3 text-base">
+            {dateLabel(next.date)}　<span className="tnum">{rangeLabel(next)}</span>
+          </p>
+          <p className="mt-1 text-xs text-muted">{STATUS_LABELS[next.status]}{next.status === 'pending' ? '（代表の承認をお待ちください）' : ''}</p>
+        </>
+      ) : (
+        <p className="mt-3 text-xs leading-6 text-muted">いまのところ、ご予約はありません。</p>
+      )}
+      <Link
+        href="/member/booking"
+        className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-ink px-8 text-sm tracking-wider text-canvas transition-colors hover:bg-brass"
+      >
+        {next ? 'ご予約の確認・変更' : 'ご予約はこちら'}
+      </Link>
+      <p className="mt-3 text-[11px] leading-5 text-muted">
+        ご予約前日の23:59までにご連絡ください。
+        {site.sns.line ? (
+          <a href={site.sns.line} target="_blank" rel="noreferrer noopener" className="ml-1 underline underline-offset-4 hover:text-ink">
+            LINEで相談する
+          </a>
+        ) : null}
+      </p>
     </Card>
   );
 }
