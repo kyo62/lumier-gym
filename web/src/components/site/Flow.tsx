@@ -25,7 +25,7 @@ export function Flow() {
                 {i + 1}
               </span>
               <Reveal delay={i * 70} className="flex-1 pt-1.5">
-                <h3 className="text-base">{step.title}</h3>
+                <h3 className="text-base">{step.title}</h3><img src={step.image} alt={step.imageAlt} className="mt-4 aspect-[16/10] w-full rounded-lg object-cover" />
                 <p className="mt-3 whitespace-pre-line text-sm leading-7 text-muted [text-wrap:pretty]">{step.body}</p>
               </Reveal>
             </li>
