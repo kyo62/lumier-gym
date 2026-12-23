@@ -3,7 +3,8 @@ import { Reveal } from './Reveal';
 import { profile, sections } from '@/config/site';
 
 export function Profile() {
-  const years = new Date().getFullYear() - profile.since;
+  // 開業の2027年から「指導歴10年」にそろえる（公開は静的書き出しのため、年が変わる日の自動更新はされない。年明けの再ビルドを待たずに、いまから10年と表示する）
+  const years = Math.max(new Date().getFullYear(), 2027) - profile.since;
 
   return (
     <section id="profile" className="scroll-mt-20 border-t border-line bg-sand py-20 sm:py-28">
