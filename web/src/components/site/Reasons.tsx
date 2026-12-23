@@ -18,7 +18,7 @@ export function Reasons() {
                   <span className="font-serif text-2xl text-brass tnum">{reason.no}</span>
                 </div>
                 <div>
-                  <h3 className="text-lg leading-relaxed">{reason.title}</h3>
+                  <img src={reason.image} alt={reason.imageAlt} className="mb-6 aspect-[4/3] w-full rounded-lg object-cover" /><h3 className="text-lg leading-relaxed">{reason.title}</h3>
                   <p className="mt-4 whitespace-pre-line text-sm leading-8 text-muted [text-wrap:pretty]">{reason.body}</p>
                 </div>
               </Reveal>
