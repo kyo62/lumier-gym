@@ -33,8 +33,8 @@ export function Concept() {
         <div className="mx-auto mt-14 grid max-w-3xl grid-cols-2 gap-4 sm:gap-6">
           <figure className="overflow-hidden rounded-2xl border border-line">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/photos/session-wall.jpg" alt="壁を使って姿勢と体の使い方を確認するセッション" className="aspect-[9/16] w-full object-cover" />
-            <figcaption className="bg-surface px-4 py-3 text-[11px] leading-5 text-muted">姿勢と体の使い方を、一緒に確認します。</figcaption>
+            <img src="/photos/session-wall.jpg" alt="壁を使って姿勢と身体の使い方を確認するセッション" className="aspect-[9/16] w-full object-cover" />
+            <figcaption className="bg-surface px-4 py-3 text-[11px] leading-5 text-muted">姿勢と身体の使い方を、一緒に確認します。</figcaption>
           </figure>
           <figure className="overflow-hidden rounded-2xl border border-line">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -56,7 +56,8 @@ export function Concept() {
               <p key={line} className="whitespace-pre-line">{line}</p>
             ))}
           </div>
-        </Reveal>
+          
+        <img src="/brand/d2-logo.svg" alt="TONEKAのロゴ" className="mx-auto mt-8 h-12 w-auto" /><p className="mt-4 text-left text-sm leading-8 text-muted">{brand.logoMeaning}</p></Reveal>
       </Container>
     </section>
   );
