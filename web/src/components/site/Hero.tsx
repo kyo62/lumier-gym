@@ -36,7 +36,7 @@ export function Hero() {
         名城公園
       </span>
 
-      <div className="relative mx-auto w-full max-w-5xl px-6">
+      <div className="relative mx-auto w-full max-w-5xl px-6 text-center">
         <p className="mb-8 text-[11px] leading-6 tracking-[0.3em] text-brass">{site.tagline}</p>
 
         <h1 className="text-[2rem] leading-[1.6] sm:text-[3.25rem] sm:leading-[1.5]">
@@ -48,13 +48,13 @@ export function Hero() {
           ))}
         </h1>
 
-        <p className="mt-10 max-w-xl text-sm leading-9 text-muted sm:text-base">
+        <p className="mx-auto mt-10 max-w-xl text-sm leading-9 text-muted sm:text-base">
           {lead.map((line) => (
             <span key={line} className="block">{line}</span>
           ))}
         </p>
 
-        <div className="mt-12 flex flex-col gap-3 sm:flex-row">
+        <div className="mt-12 flex flex-col gap-3 sm:flex-row sm:justify-center">
           <ReserveButton />
           <a
             href="#concept"
@@ -70,7 +70,7 @@ export function Hero() {
           <figcaption className="bg-surface px-5 py-3 text-[11px] leading-5 text-muted">完全個室・マンツーマン。呼吸と姿勢を整えるセッションの様子です。</figcaption>
         </figure>
 
-        <dl className="mt-16 grid max-w-2xl grid-cols-1 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-3">
+        <dl className="mx-auto mt-16 grid max-w-2xl grid-cols-1 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-3">
           {[
             { label: 'アクセス', value: '名城公園駅', unit: '徒歩すぐ', sub: '名鉄瀬戸線「清水」駅からも歩けます' },
             { label: 'プライバシー', value: '完全個室', unit: '1対1' },
