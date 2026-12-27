@@ -134,7 +134,7 @@ function NewBooking({ busy, mine, tickets, isAdmin, reload }: {
       <p className="mb-4 text-xs leading-6 text-muted">
         メニューと日時を選んで、お申し込みください。<b>代表が承認すると、ご予約が確定します。</b>確定のご連絡は公式LINEからお送りします。
       </p>
-      {notYet ? <div className="mb-4"><Notice tone="warn">ご予約の受付は、2027年1月1日からです。カレンダーで空き状況をご覧いただけます。</Notice></div> : null}
+      {notYet ? <div className="mb-4"><Notice tone="warn">ご予約の受付は、2026年12月27日からです。カレンダーで空き状況をご覧いただけます。</Notice></div> : null}
 
       <form onSubmit={onSubmit} className="space-y-5" noValidate>
         <fieldset>

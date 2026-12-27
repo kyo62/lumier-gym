@@ -253,8 +253,8 @@ export function BookingCalendar({
   const selState = useMemo(() => {
     if (!selection) return null;
     if (tapAnchor) return { ok: false, pending: true, warn: '' };
-    if (selection.date < BOOKING_OPEN_FROM) return { ok: false, pending: false, warn: 'ご予約の受付は、2027年1月1日からです。' };
-    if (!hoursFor(selection.date) || closedDates.has(selection.date)) return { ok: false, pending: false, warn: 'この日はお休みです。火・土・日から選んでください。' };
+    if (selection.date < BOOKING_OPEN_FROM) return { ok: false, pending: false, warn: 'ご予約の受付は、2026年12月27日からです。' };
+    if (!hoursFor(selection.date) || closedDates.has(selection.date)) return { ok: false, pending: false, warn: 'この日はお休みです。受付のある日から選んでください。' };
     const found = slotStates(selection.date, menu, busy).find((s) => s.start === selection.start);
     if (!found) return { ok: false, pending: false, warn: `その開始時刻では${slot}分の枠が受付時間に収まりません。もう少し早い時間を選んでください。` };
     if (found.state === 'busy') return { ok: false, pending: false, warn: '予約済みの時間と重なっています。別の時間を選んでください。' };
