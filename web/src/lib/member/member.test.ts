@@ -340,10 +340,10 @@ describe('booking（予約の決まり）', () => {
   });
 
   test('受付時間：火 14〜22／土・日 7〜22／ほかは休み', () => {
-    assert.deepEqual(hoursFor('2027-01-05'), { start: 840, end: 1320 }); // 火
-    assert.deepEqual(hoursFor('2027-01-09'), { start: 420, end: 1320 }); // 土
+    assert.deepEqual(hoursFor('2027-01-12'), { start: 840, end: 1320 }); // 火
+    assert.deepEqual(hoursFor('2027-01-30'), { start: 420, end: 1320 }); // 土
     assert.deepEqual(hoursFor('2027-01-10'), { start: 420, end: 1320 }); // 日
-    for (const d of ['2027-01-04', '2027-01-06', '2027-01-07', '2027-01-08']) assert.equal(hoursFor(d), null, d); // 月・水・木・金
+    for (const d of ['2027-01-04', '2027-01-06', '2027-01-07', '2027-01-29']) assert.equal(hoursFor(d), null, d); // 月・水・木・金
   });
 
   test('年末年始の特別営業日時：曜日ルールより優先し、お休みの日は null', () => {
@@ -369,18 +369,46 @@ describe('booking（予約の決まり）', () => {
     for (const d of ['2026-12-29', '2026-12-30', '2027-01-02', '2027-01-03']) assert.ok(dates.includes(d), d);
   });
 
+  test('2027年1月の特別営業日時と、1/3 11:00〜12:00の埋まり', () => {
+    assert.deepEqual(hoursFor('2027-01-05'), { start: 840, end: 960 }); // 火 14:00〜16:00のみ
+    for (const d of ['2027-01-12', '2027-01-19', '2027-01-26']) assert.deepEqual(hoursFor(d), { start: 840, end: 1320 }, d); // 他の火曜
+    assert.deepEqual(hoursFor('2027-01-09'), { start: 420, end: 900 }); // 土 7:00〜15:00
+    assert.deepEqual(hoursFor('2027-01-16'), { start: 420, end: 900 }); // 土 7:00〜15:00
+    assert.equal(hoursFor('2027-01-23'), null); // 土 お休み
+    assert.deepEqual(hoursFor('2027-01-30'), { start: 420, end: 1320 }); // 土 7:00〜22:00
+    assert.equal(hoursFor('2027-01-24'), null); // 日 お休み
+    for (const d of ['2027-01-03', '2027-01-10', '2027-01-17', '2027-01-31']) assert.deepEqual(hoursFor(d), { start: 420, end: 1320 }, d); // 他の日曜
+    // 空き枠も特別日時どおり
+    assert.deepEqual(availableStarts('2027-01-05', 'session60', none, NOW), ['14:00', '14:30']); // 90分枠が16:00までに終わる
+    assert.equal(availableStarts('2027-01-09', 'session60', none, NOW).at(-1), '13:30');
+    assert.deepEqual(availableStarts('2027-01-23', 'session60', none, NOW), []);
+    assert.deepEqual(availableStarts('2027-01-24', 'session60', none, NOW), []);
+    // 1/3 11:00〜12:00 は埋まっている（重なる開始は出ず、ぴったり続く12:00は出る）
+    const jan3 = availableStarts('2027-01-03', 'session60', none, NOW);
+    for (const t of ['10:00', '10:30', '11:00', '11:30']) assert.ok(!jan3.includes(t), t);
+    assert.ok(jan3.includes('09:30') && jan3.includes('12:00'), 'ぴったり続く時間は空き');
+    const slots = slotStates('2027-01-03', 'session60', none, NOW);
+    assert.equal(slots.find((x) => x.start === '11:00')?.state, 'busy');
+    assert.equal(slots.find((x) => x.start === '12:00')?.state, 'free');
+    assert.match(validateRequest({ date: '2027-01-03', startTime: '11:00', menu: 'session60', note: '' }, none, 0, NOW) ?? '', /すでに埋まって/);
+    // 受付日の一覧に休みの日は入らない
+    const dates = openDates(NOW);
+    for (const d of ['2027-01-23', '2027-01-24']) assert.ok(!dates.includes(d), d);
+    for (const d of ['2027-01-05', '2027-01-09', '2027-01-16', '2027-01-30']) assert.ok(dates.includes(d), d);
+  });
+
   test('空き枠：90分枠は20:30開始が最後（22:00に終わる）。30分刻み', () => {
-    const tue = availableStarts('2027-01-05', 'session60', none, NOW);
+    const tue = availableStarts('2027-01-12', 'session60', none, NOW);
     assert.equal(tue[0], '14:00');
     assert.equal(tue.at(-1), '20:30');
     assert.equal(tue.length, 14); // 14:00〜20:30 を30分刻み
-    const sat = availableStarts('2027-01-09', 'session60', none, NOW);
+    const sat = availableStarts('2027-01-30', 'session60', none, NOW);
     assert.equal(sat[0], '07:00');
     assert.equal(sat.at(-1), '20:30');
   });
 
   test('空き枠：45分枠は21:00開始が最後（21:45に終わる）', () => {
-    const sat = availableStarts('2027-01-09', 'session30', none, NOW);
+    const sat = availableStarts('2027-01-30', 'session30', none, NOW);
     assert.equal(sat.at(-1), '21:00');
     assert.ok(!sat.includes('21:30'));
   });
@@ -392,34 +420,34 @@ describe('booking（予約の決まり）', () => {
   });
 
   test('空き枠：埋まっている時間と重なる開始は出ない。ぴったり続く時間は出る', () => {
-    const busy: BusySlot[] = [{ date: '2027-01-05', start: '18:00', end: '19:30' }];
-    const s = availableStarts('2027-01-05', 'session60', busy, NOW);
+    const busy: BusySlot[] = [{ date: '2027-01-12', start: '18:00', end: '19:30' }];
+    const s = availableStarts('2027-01-12', 'session60', busy, NOW);
     assert.ok(!s.includes('17:00') && !s.includes('17:30') && !s.includes('18:00') && !s.includes('19:00'), '重なる'); // 17:00〜18:30 は 18:00 と重なる
     assert.ok(s.includes('16:30'), '16:30〜18:00 は 18:00 ちょうどに終わるので可');
     assert.ok(s.includes('19:30'), '19:30 開始は前の枠の終了とぴったり');
-    const other = availableStarts('2027-01-09', 'session60', busy, NOW);
+    const other = availableStarts('2027-01-30', 'session60', busy, NOW);
     assert.equal(other[0], '07:00', '別の日には影響しない');
   });
 
   test('空き枠：休みの日（1日ぜんぶ埋まり）は出ない', () => {
-    assert.deepEqual(availableStarts('2027-01-05', 'session60', [{ date: '2027-01-05', start: '00:00', end: '23:59' }], NOW), []);
+    assert.deepEqual(availableStarts('2027-01-12', 'session60', [{ date: '2027-01-12', start: '00:00', end: '23:59' }], NOW), []);
   });
 
   test('開始の3時間前まで：直前の枠は出ない', () => {
-    const now = new Date('2027-01-05T03:00:00Z'); // 2027-01-05（火）12:00 JST
-    const s = availableStarts('2027-01-05', 'session60', none, now);
+    const now = new Date('2027-01-12T03:00:00Z'); // 2027-01-12（火）12:00 JST
+    const s = availableStarts('2027-01-12', 'session60', none, now);
     assert.equal(s[0], '15:00', '12:00 の3時間後 = 15:00 から');
-    const nextMorning = new Date('2027-01-08T14:00:00Z'); // 2027-01-08（金）23:00 JST
-    assert.ok(availableStarts('2027-01-09', 'session60', none, nextMorning).includes('07:00'), '前夜23時から、翌朝7時までは8時間あるので選べる');
-    const early = new Date('2027-01-08T21:00:00Z'); // 2027-01-09（土）6:00 JST
-    assert.ok(!availableStarts('2027-01-09', 'session60', none, early).includes('07:00'), '6時の時点では、7時は3時間前を過ぎている');
-    const late = new Date('2027-01-09T00:00:00Z'); // 2027-01-09（土）9:00 JST
-    assert.equal(availableStarts('2027-01-09', 'session60', none, late)[0], '12:00');
+    const nextMorning = new Date('2027-01-29T14:00:00Z'); // 2027-01-29（金）23:00 JST
+    assert.ok(availableStarts('2027-01-30', 'session60', none, nextMorning).includes('07:00'), '前夜23時から、翌朝7時までは8時間あるので選べる');
+    const early = new Date('2027-01-29T21:00:00Z'); // 2027-01-30（土）6:00 JST
+    assert.ok(!availableStarts('2027-01-30', 'session60', none, early).includes('07:00'), '6時の時点では、7時は3時間前を過ぎている');
+    const late = new Date('2027-01-30T00:00:00Z'); // 2027-01-30（土）9:00 JST
+    assert.equal(availableStarts('2027-01-30', 'session60', none, late)[0], '12:00');
   });
 
   test('時間割表：受付時間内の開始を全部出し、空き／埋まり／3時間前過ぎを分ける', () => {
-    const busy: BusySlot[] = [{ date: '2027-01-09', start: '07:00', end: '08:30' }];
-    const slots = slotStates('2027-01-09', 'session60', busy, NOW); // 土 7:00〜20:30開始
+    const busy: BusySlot[] = [{ date: '2027-01-30', start: '07:00', end: '08:30' }];
+    const slots = slotStates('2027-01-30', 'session60', busy, NOW); // 土 7:00〜20:30開始
     assert.equal(slots[0].start, '07:00');
     assert.equal(slots.at(-1)?.start, '20:30');
     assert.equal(slots.length, 28);
@@ -427,25 +455,25 @@ describe('booking（予約の決まり）', () => {
     assert.equal(slots.find((s) => s.start === '08:00')?.state, 'busy', '08:00〜09:30 は 07:00〜08:30 と重なる');
     assert.equal(slots.find((s) => s.start === '08:30')?.state, 'free', 'ぴったり続く時間は空き');
     // availableStarts と一致する
-    assert.deepEqual(slots.filter((s) => s.state === 'free').map((s) => s.start), availableStarts('2027-01-09', 'session60', busy, NOW));
-    const early = new Date('2027-01-08T21:00:00Z'); // 2027-01-09（土）6:00 JST
-    const morning = slotStates('2027-01-09', 'session60', busy, early);
+    assert.deepEqual(slots.filter((s) => s.state === 'free').map((s) => s.start), availableStarts('2027-01-30', 'session60', busy, NOW));
+    const early = new Date('2027-01-29T21:00:00Z'); // 2027-01-30（土）6:00 JST
+    const morning = slotStates('2027-01-30', 'session60', busy, early);
     assert.equal(morning.find((s) => s.start === '07:00')?.state, 'past', '3時間前を過ぎた時間は past（埋まりより優先）');
     assert.equal(morning.find((s) => s.start === '09:00')?.state, 'free', '6:00 の3時間後 = 9:00 から空き');
     assert.deepEqual(slotStates('2027-01-06', 'session60', none, NOW), [], '休みの曜日は空');
   });
 
   test('申し込みの確認：問題なければ null、あればお客様向けのメッセージ', () => {
-    const ok = { date: '2027-01-05', startTime: '15:00', menu: 'session60' as const, note: '' };
+    const ok = { date: '2027-01-12', startTime: '15:00', menu: 'session60' as const, note: '' };
     assert.equal(validateRequest(ok, none, 0, NOW), null);
     assert.match(validateRequest({ ...ok, date: '2026-12-15' }, none, 0, NOW) ?? '', /2026年12月27日から/);
     assert.match(validateRequest({ ...ok, date: '2027-01-06' }, none, 0, NOW) ?? '', /お休み/);
     assert.match(validateRequest({ ...ok, startTime: '13:30' }, none, 0, NOW) ?? '', /受付時間の外/);
     assert.match(validateRequest({ ...ok, startTime: '21:00' }, none, 0, NOW) ?? '', /受付時間の外/);
-    assert.match(validateRequest(ok, [{ date: '2027-01-05', start: '14:30', end: '16:00' }], 0, NOW) ?? '', /すでに埋まって/);
+    assert.match(validateRequest(ok, [{ date: '2027-01-12', start: '14:30', end: '16:00' }], 0, NOW) ?? '', /すでに埋まって/);
     assert.match(validateRequest(ok, none, 3, NOW) ?? '', /3件/);
-    assert.match(validateRequest(ok, [{ date: '2027-01-05', start: '00:00', end: '23:59' }], 0, NOW) ?? '', /お休み/);
-    const near = new Date('2027-01-05T04:30:00Z'); // 13:30 JST
+    assert.match(validateRequest(ok, [{ date: '2027-01-12', start: '00:00', end: '23:59' }], 0, NOW) ?? '', /お休み/);
+    const near = new Date('2027-01-12T04:30:00Z'); // 13:30 JST
     assert.match(validateRequest(ok, none, 0, near) ?? '', /3時間前/);
   });
 
