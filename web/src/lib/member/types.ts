@@ -1,4 +1,6 @@
 import type { Ticket } from './karteRules.ts';
+import type { StampLane } from './stamps.ts';
+export type { StampLane };
 import type { AdminBooking, Booking, BookingRequestInput, BusySlot, Closure } from './booking.ts';
 
 /**
@@ -104,6 +106,22 @@ export type MySession = {
   type: string;
   menu: string;
   homecare: string;
+};
+
+/** スタンプカード（集計はサーバー側。期限なし） */
+export type MyStamps = {
+  /** 来店スタンプ累計（sessions の attended） */
+  visitTotal: number;
+  /** セルフケアスタンプ累計（当日入力の記録日・1日1個） */
+  selfcareTotal: number;
+  /** 来店特典を受け取った周数 */
+  visitRedeemed: number;
+  /** セルフケア特典を受け取った周数 */
+  selfcareRedeemed: number;
+  /** 直近のセルフケア記録日（yyyy-mm-dd、新しい順） */
+  selfcareDays: string[];
+  /** 回数券すべて（消化の進み具合の表示用） */
+  tickets: Ticket[];
 };
 
 /** 施術者の画面：カルテ（内部の項目を含む） */
@@ -245,6 +263,8 @@ export interface MemberApi {
   /** サロンがカルテをひもづけるまでは null */
   getMyStatus(): Promise<MyStatus | null>;
   listMySessions(): Promise<MySession[]>;
+  /** スタンプカード。カルテがひもづくまでは null */
+  getMyStamps(): Promise<MyStamps | null>;
 
   /* --- 動画（見えるものだけが返る） --- */
   listVideos(): Promise<Video[]>;
@@ -278,6 +298,10 @@ export interface MemberApi {
   adminDeleteTicket(ticketId: string): Promise<void>;
   /** カルテと会員ログイン（メールアドレス）をひもづける */
   adminLinkClient(clientId: string, email: string): Promise<void>;
+  /** 施術者：そのお客様のスタンプの集計 */
+  adminGetStamps(clientId: string): Promise<MyStamps | null>;
+  /** 施術者：特典を渡した（使用済みに）記録する。貯まっていないとエラー */
+  adminRedeemStamp(clientId: string, lane: StampLane, rewardLabel: string): Promise<void>;
 
   /* --- 予約（会員） --- */
   /** 自分の予約（新しい日付が先） */

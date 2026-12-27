@@ -1,6 +1,6 @@
 import type {
   ActivityComment, ActivityInput, ActivityLog, AdminActivity, AdminClient, AdminClientInput, AdminSession, SessionRecordInput, TicketInput, BodyInput, BodyLog, MealInput, MealLog,
-  MemberApi, MemberLogs, MemberSummary, Me, MySession, MyStatus,
+  MemberApi, MemberLogs, MemberSummary, Me, MySession, MyStamps, MyStatus, StampLane,
   Video, VideoInput, WorkoutInput, WorkoutLog,
 } from './types.ts';
 import { toDateString, todayLocal } from './dates.ts';
@@ -8,6 +8,7 @@ import { memberEmail, normalizeMemberNo, passwordProblem, randomMemberNo } from 
 import { recordSession, removeSession, type KarteStore } from './karteService.ts';
 import { BOOKING_MENUS, isLateCancel, jstNow, ticketProblem, toHM, toMinutes, validateRequest, type AdminBooking, type Booking, type BusySlot, type Closure } from './booking.ts';
 import { newTicket, ticketFromInput, ticketUsable, type Ticket } from './karteRules.ts';
+import { SELFCARE_CYCLE, VISIT_CYCLE, selfcareDays } from './stamps.ts';
 
 /**
  * デモ用のデータ層。Supabase の設定がなくても、会員ページを触れるようにする。
@@ -38,6 +39,8 @@ type Db = {
   /** 予約（デモ。申し込みの決まりは booking.ts と同じ） */
   bookings: (Booking & { userId: string })[];
   closures: Closure[];
+  /** スタンプ特典を受け取った記録 */
+  stampRedemptions: { clientId: string; lane: StampLane; cycle: number; rewardLabel: string }[];
 };
 
 function newId(): string {
@@ -104,6 +107,7 @@ function seed(): Db {
     ],
     bookings: [],
     closures: [],
+    stampRedemptions: [],
     karteSessions: [
       sampleSession('demo-client-1', daysAgo(7), { menu: '胸まわりのストレッチ、呼吸のワーク', homecare: '息を吐く呼吸を朝晩3回', condition: '走ったあとのふくらはぎの張り' }),
       sampleSession('demo-client-2', daysAgo(10), { menu: '股関節まわりの動きの確認', consumed: 1 }),
@@ -168,7 +172,11 @@ function load(): Db {
   if (hasStorage()) {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw) as Db;
+      if (raw) {
+        const db = JSON.parse(raw) as Db;
+        db.stampRedemptions ??= [];
+        return db;
+      }
     } catch {
       /* 壊れていたら作り直す */
     }
@@ -199,6 +207,27 @@ const emit = () => listeners.forEach((cb) => cb());
 export function resetDemoData() {
   memory = null;
   if (hasStorage()) localStorage.removeItem(STORAGE_KEY);
+}
+
+/** スタンプの集計（デモ。本番は Supabase の my_stamps() と同じ数え方） */
+function stampsOf(db: Db, client: AdminClient): MyStamps {
+  const logs = client.userId
+    ? [
+        ...db.workouts.filter((r) => r.userId === client.userId),
+        ...db.activities.filter((r) => r.userId === client.userId),
+      ]
+    : [];
+  const days = selfcareDays(logs, todayLocal());
+  const redeemed = (lane: StampLane) =>
+    db.stampRedemptions.filter((r) => r.clientId === client.id && r.lane === lane).length;
+  return {
+    visitTotal: db.karteSessions.filter((s) => s.clientId === client.id && s.status === 'attended').length,
+    selfcareTotal: days.length,
+    visitRedeemed: redeemed('visit'),
+    selfcareRedeemed: redeemed('selfcare'),
+    selfcareDays: [...days].reverse().slice(0, 14),
+    tickets: client.tickets.map((t) => ({ ...t })),
+  };
 }
 
 /* ---- 共通の並び順 ---------------------------------------------------------- */
@@ -495,6 +524,11 @@ export const demoApi: MemberApi = {
       .map((s) => ({ sessionDate: s.sessionDate, type: s.type, menu: s.menu, homecare: s.homecare }));
     return list;
   },
+  async getMyStamps() {
+    const db = load();
+    const c = db.clients.find((x) => x.userId === currentUser(db).id);
+    return c ? stampsOf(db, c) : null;
+  },
 
   /* --- 動画 --- */
   async listVideos() {
@@ -638,6 +672,25 @@ export const demoApi: MemberApi = {
     mutate((db) => {
       requireAdmin(db);
       for (const c of db.clients) c.tickets = c.tickets.filter((x) => x.id !== ticketId);
+    });
+  },
+  async adminGetStamps(clientId) {
+    const db = load();
+    requireAdmin(db);
+    const c = db.clients.find((x) => x.id === clientId);
+    return c ? stampsOf(db, c) : null;
+  },
+  async adminRedeemStamp(clientId, lane, rewardLabel) {
+    mutate((db) => {
+      requireAdmin(db);
+      const c = db.clients.find((x) => x.id === clientId);
+      if (!c) throw new Error('カルテが見つかりません。');
+      const s = stampsOf(db, c);
+      const total = lane === 'visit' ? s.visitTotal : s.selfcareTotal;
+      const redeemed = lane === 'visit' ? s.visitRedeemed : s.selfcareRedeemed;
+      const cycle = lane === 'visit' ? VISIT_CYCLE : SELFCARE_CYCLE;
+      if (Math.floor(total / cycle) <= redeemed) throw new Error('まだ特典が貯まっていません。');
+      db.stampRedemptions.push({ clientId, lane, cycle: redeemed + 1, rewardLabel });
     });
   },
   /* --- 予約 --- */

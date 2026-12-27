@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type {
   ActivityComment, ActivityInput, ActivityKind, ActivityLog, AdminActivity, AdminClient, AdminClientInput, AdminSession, SessionRecordInput, BodyInput, BodyLog,
-  MealInput, MealLog, MealType, MemberApi, MemberLogs, MemberSummary, Me, MySession, MyStatus,
+  MealInput, MealLog, MealType, MemberApi, MemberLogs, MemberSummary, Me, MySession, MyStamps, MyStatus,
   Video, VideoInput, VideoProvider, VideoVisibility, WorkoutInput, WorkoutLog,
 } from './types.ts';
 import { memberEmail, normalizeMemberNo, passwordProblem, randomMemberNo } from './inputs.ts';
@@ -123,6 +123,14 @@ const toStatus = (r: Row): MyStatus => ({
   targetLabel: str(r.target_label), targetDate: dateOrNull(r.target_date),
   nextVisitOn: dateOrNull(r.next_visit_on), nextVisitTime: str(r.next_visit_time).slice(0, 5), homework: str(r.homework),
   purpose: str(r.purpose), goal: str(r.goal), hobby: str(r.hobby), intakeBody: str(r.intake_body),
+});
+const toStamps = (r: Row): MyStamps => ({
+  visitTotal: Number(r.visit_total ?? 0),
+  selfcareTotal: Number(r.selfcare_total ?? 0),
+  visitRedeemed: Number(r.visit_redeemed ?? 0),
+  selfcareRedeemed: Number(r.selfcare_redeemed ?? 0),
+  selfcareDays: (Array.isArray(r.selfcare_days) ? r.selfcare_days : []).map((d) => str(d)),
+  tickets: (Array.isArray(r.tickets) ? (r.tickets as Row[]) : []).map(toTicket),
 });
 const toClient = (r: Row): AdminClient => ({
   id: str(r.id), code: str(r.code), userId: typeof r.user_id === 'string' ? r.user_id : null,
@@ -405,6 +413,11 @@ export const supabaseApi: MemberApi = {
     const sb = await getClient();
     return (unwrap(await sb.rpc('my_sessions')) as Row[]).map(toMySession);
   },
+  async getMyStamps() {
+    const sb = await getClient();
+    const rows = unwrap(await sb.rpc('my_stamps')) as Row[];
+    return rows.length > 0 ? toStamps(rows[0]) : null;
+  },
 
   /* --- 動画 --- */
   async listVideos() {
@@ -536,6 +549,18 @@ export const supabaseApi: MemberApi = {
   async adminLinkClient(clientId, email) {
     const sb = await getClient();
     check(await sb.rpc('link_client', { p_client: clientId, p_email: email.trim() }));
+  },
+  async adminGetStamps(clientId) {
+    const sb = await getClient();
+    const rows = unwrap(await sb.rpc('admin_stamps', { p_client: clientId })) as Row[];
+    return rows.length > 0 ? toStamps(rows[0]) : null;
+  },
+  async adminRedeemStamp(clientId, lane, rewardLabel) {
+    const sb = await getClient();
+    const { error } = await sb.rpc('redeem_stamp', {
+      p_client: clientId, p_lane: lane, p_reward_label: rewardLabel,
+    });
+    if (error) throw new Error(bookingMessage(error));
   },
   /* --- 予約 --- */
   async listMyBookings() {
