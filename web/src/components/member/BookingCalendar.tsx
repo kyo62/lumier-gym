@@ -393,8 +393,9 @@ export function BookingCalendar({
         枠の長さはメニューで決まります（60分＝90分の枠、30分＝45分の枠）。
       </p>
 
-      {/* 最初から常時表示：下部タブナビ（h-16＋safe-area）のすぐ上に fixed で固定。
+      {/* 時間を選んだときだけ表示：下部タブナビ（h-16＋safe-area）のすぐ上に fixed で固定。
           main（max-w-xl・px-5）と幅を揃える。form 内の DOM のままなので送信は壊れない */}
+      {selection ? (
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20">
         <div className="mx-auto w-full max-w-xl px-5">
           <div className="pointer-events-auto rounded-xl bg-[#234237] px-4 py-3.5 text-center text-white shadow-lg">
@@ -423,6 +424,7 @@ export function BookingCalendar({
           </div>
         </div>
       </div>
+      ) : null}
     </div>
   );
 }
