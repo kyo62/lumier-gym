@@ -346,6 +346,29 @@ describe('booking（予約の決まり）', () => {
     for (const d of ['2027-01-04', '2027-01-06', '2027-01-07', '2027-01-08']) assert.equal(hoursFor(d), null, d); // 月・水・木・金
   });
 
+  test('年末年始の特別営業日時：曜日ルールより優先し、お休みの日は null', () => {
+    assert.deepEqual(hoursFor('2026-12-27'), { start: 840, end: 1260 }); // 日 14:00〜21:00
+    assert.equal(hoursFor('2026-12-28'), null); // 月 お休み
+    assert.deepEqual(hoursFor('2026-12-29'), { start: 420, end: 1020 }); // 火 7:00〜17:00
+    assert.deepEqual(hoursFor('2026-12-30'), { start: 780, end: 1020 }); // 水 13:00〜17:00（通常は休み）
+    assert.equal(hoursFor('2026-12-31'), null); // 木 お休み
+    assert.equal(hoursFor('2027-01-01'), null); // 金 お休み
+    assert.deepEqual(hoursFor('2027-01-02'), { start: 720, end: 1320 }); // 土 12:00〜22:00
+    assert.deepEqual(hoursFor('2027-01-03'), { start: 420, end: 1320 }); // 日 7:00〜22:00
+    // 空き枠も特別日時どおり：12/27 は14:00開始、12/30（水）も出る、12/31・1/1 は出ない
+    assert.equal(availableStarts('2026-12-27', 'session60', none, NOW)[0], '14:00');
+    assert.equal(availableStarts('2026-12-27', 'session60', none, NOW).at(-1), '19:30'); // 90分枠が21:00に終わる
+    assert.equal(availableStarts('2026-12-30', 'session60', none, NOW)[0], '13:00');
+    assert.deepEqual(availableStarts('2026-12-31', 'session60', none, NOW), []);
+    assert.deepEqual(availableStarts('2027-01-01', 'session60', none, NOW), []);
+    assert.equal(availableStarts('2027-01-02', 'session60', none, NOW)[0], '12:00');
+    // 受付日の一覧に 12/27 が入り、お休みの日は入らない
+    const dates = openDates(NOW);
+    assert.ok(dates.includes('2026-12-27'));
+    for (const d of ['2026-12-28', '2026-12-31', '2027-01-01']) assert.ok(!dates.includes(d), d);
+    for (const d of ['2026-12-29', '2026-12-30', '2027-01-02', '2027-01-03']) assert.ok(dates.includes(d), d);
+  });
+
   test('空き枠：90分枠は20:30開始が最後（22:00に終わる）。30分刻み', () => {
     const tue = availableStarts('2027-01-05', 'session60', none, NOW);
     assert.equal(tue[0], '14:00');
@@ -415,7 +438,7 @@ describe('booking（予約の決まり）', () => {
   test('申し込みの確認：問題なければ null、あればお客様向けのメッセージ', () => {
     const ok = { date: '2027-01-05', startTime: '15:00', menu: 'session60' as const, note: '' };
     assert.equal(validateRequest(ok, none, 0, NOW), null);
-    assert.match(validateRequest({ ...ok, date: '2026-12-15' }, none, 0, NOW) ?? '', /2027年1月から/);
+    assert.match(validateRequest({ ...ok, date: '2026-12-15' }, none, 0, NOW) ?? '', /2026年12月27日から/);
     assert.match(validateRequest({ ...ok, date: '2027-01-06' }, none, 0, NOW) ?? '', /お休み/);
     assert.match(validateRequest({ ...ok, startTime: '13:30' }, none, 0, NOW) ?? '', /受付時間の外/);
     assert.match(validateRequest({ ...ok, startTime: '21:00' }, none, 0, NOW) ?? '', /受付時間の外/);
@@ -428,7 +451,7 @@ describe('booking（予約の決まり）', () => {
 
   test('受付日の一覧：休みの曜日・設定した休みの日は含まない。60日先まで', () => {
     const dates = openDates(NOW, ['2027-01-12']);
-    assert.equal(dates[0], '2027-01-02'); // 2027-01-01(金)は休み。最初の土曜
+    assert.equal(dates[0], '2026-12-27'); // 受付開始日（年末年始の特別営業）
     assert.ok(!dates.includes('2027-01-12'));
     assert.ok(dates.every((d) => hoursFor(d) !== null));
     assert.ok(dates.at(-1)! <= addDays('2026-12-14', 60));

@@ -1,10 +1,11 @@
 import { daysBetween, parseDateString, toDateString } from './dates.ts';
 
 /**
- * 予約の決まり（代表の決定・2026-12-14、土日の開始は7:00に変更）。データベース側（supabase/migrations/005_booking.sql＋007_booking_weekend7.sql）にも同じ決まりがあり、
+ * 予約の決まり（代表の決定・2026-12-14、土日の開始は7:00に変更）。データベース側（supabase/migrations/005_booking.sql＋007_booking_weekend7.sql＋008_booking_ticket.sql＋010_booking_year_end.sql）にも同じ決まりがあり、
  * こちらは画面で「空いている枠」を出すためのもの。どちらかを変えるときは、両方を直す。
  *
- * ・受付は 2027-01-01 から。火 14:00〜22:00／土・日 7:00〜22:00。水・月・木・金は休み
+ * ・受付は 2026-12-27 から。火 14:00〜22:00／土・日 7:00〜22:00。水・月・木・金は休み
+ * ・年末年始（2026-12-27〜2027-01-03）は特別営業日時が曜日ルールより優先する（下の SPECIAL_HOURS）
  * ・60分のセッションは90分枠、30分のセッションは45分枠。枠は22:00までに終わるものだけ
  * ・開始は30分刻み。開始の3時間前まで。60日先まで
  */
@@ -17,7 +18,7 @@ export const BOOKING_MENUS: Record<BookingMenu, { label: string; minutes: number
   session30: { label: '30分のセッション', minutes: 30, slotMinutes: 45 },
 };
 
-export const BOOKING_OPEN_FROM = '2027-01-01';
+export const BOOKING_OPEN_FROM = '2026-12-27';
 export const SLOT_STEP_MINUTES = 30;
 export const LEAD_MINUTES = 180;
 export const HORIZON_DAYS = 60;
@@ -28,6 +29,18 @@ const WEEKLY: Record<number, { start: number; end: number }> = {
   0: { start: 7 * 60, end: 22 * 60 },
   2: { start: 14 * 60, end: 22 * 60 },
   6: { start: 7 * 60, end: 22 * 60 },
+};
+
+/** 年末年始の特別営業日時（2026-12-27 代表決定）。曜日ルールより優先。null はお休み */
+const SPECIAL_HOURS: Record<string, { start: number; end: number } | null> = {
+  '2026-12-27': { start: 14 * 60, end: 21 * 60 }, // 日
+  '2026-12-28': null, // 月 お休み
+  '2026-12-29': { start: 7 * 60, end: 17 * 60 }, // 火
+  '2026-12-30': { start: 13 * 60, end: 17 * 60 }, // 水
+  '2026-12-31': null, // 木 お休み
+  '2027-01-01': null, // 金 お休み
+  '2027-01-02': { start: 12 * 60, end: 22 * 60 }, // 土
+  '2027-01-03': { start: 7 * 60, end: 22 * 60 }, // 日
 };
 
 export const WEEKDAY_LABELS_JA = ['日', '月', '火', '水', '木', '金', '土'] as const;
@@ -74,6 +87,7 @@ export function jstNow(now: Date = new Date()): { date: string; minutes: number 
 
 /** その日の受付時間（分）。休みの日は null */
 export function hoursFor(date: string): { start: number; end: number } | null {
+  if (date in SPECIAL_HOURS) return SPECIAL_HOURS[date];
   return WEEKLY[parseDateString(date).getDay()] ?? null;
 }
 
@@ -128,8 +142,8 @@ export function validateRequest(
   now: Date = new Date(),
 ): string | null {
   if (!BOOKING_MENUS[input.menu]) return 'メニューを選んでください。';
-  if (input.date < BOOKING_OPEN_FROM) return 'ご予約の受付は、2027年1月からです。';
-  if (!hoursFor(input.date)) return 'この曜日は、お休みです。';
+  if (input.date < BOOKING_OPEN_FROM) return 'ご予約の受付は、2026年12月27日からです。';
+  if (!hoursFor(input.date)) return 'その日は、お休みです。';
   if (activeCount >= MAX_ACTIVE_BOOKINGS) return '先のご予約が3件あります。日程が過ぎてから、次のご予約をお取りください。';
   const dayBusy = busy.filter((b) => b.date === input.date);
   if (dayBusy.some((b) => b.start === '00:00' && b.end >= '23:59')) return 'その日は、お休みです。';
