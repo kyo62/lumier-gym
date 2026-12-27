@@ -8,6 +8,7 @@ import { SESSION_CHOICES, TICKET_KINDS, TICKET_KIND_KEYS, EXPIRING_DAYS, daysLef
 import type { AdminClient, AdminClientInput, AdminSession } from '@/lib/member/types';
 import { SESSION_TYPE_LABELS } from '@/lib/member/karte';
 import { memberEmail } from '@/lib/member/inputs';
+import { SELFCARE_CYCLE, SELFCARE_REWARDS, VISIT_CYCLE, VISIT_REWARDS, laneProgress, type StampLane } from '@/lib/member/stamps';
 import { Button, Card, ConfirmButton, EmptyState, Field, Loading, Notice, inputClass, useAsync, useSubmit } from './ui';
 
 /** 表現チェック：会員に見える欄（メニュー・ホームケア）に入れてはいけない言い方 */
@@ -121,6 +122,7 @@ function Editor({ client, sessions, reload }: { client: AdminClient; sessions: A
 </Card>
 
 <TicketSection client={client} reload={reload} />
+      <StampSection client={client} />
 
       <Card>
         <h2 className="mb-1 text-base">目標・問診・ホームケア</h2>
@@ -264,6 +266,86 @@ function TicketSection({ client, reload }: { client: AdminClient; reload: () => 
       ) : (
         <div className="mt-4"><Button type="button" variant="outline" onClick={() => setAdding(true)}>回数券を追加</Button></div>
       )}
+    </Card>
+  );
+}
+
+/** スタンプ特典：貯まり具合の確認と、渡した（使用済み）記録 */
+function StampSection({ client }: { client: AdminClient }) {
+  const load = useCallback(() => api.adminGetStamps(client.id), [client.id]);
+  const { data, error, loading, reload } = useAsync(load);
+  const run = useSubmit();
+  const [visitReward, setVisitReward] = useState<string>(VISIT_REWARDS[0]);
+  const [selfcareReward, setSelfcareReward] = useState<string>(SELFCARE_REWARDS[0]);
+
+  if (loading) return null;
+  const lanes: {
+    lane: StampLane; label: string; total: number; redeemed: number; cycle: number;
+    rewards: readonly string[]; reward: string; setReward: (v: string) => void;
+  }[] = data
+    ? [
+        { lane: 'visit', label: '来店スタンプ', total: data.visitTotal, redeemed: data.visitRedeemed, cycle: VISIT_CYCLE, rewards: VISIT_REWARDS, reward: visitReward, setReward: setVisitReward },
+        { lane: 'selfcare', label: 'セルフケアスタンプ', total: data.selfcareTotal, redeemed: data.selfcareRedeemed, cycle: SELFCARE_CYCLE, rewards: SELFCARE_REWARDS, reward: selfcareReward, setReward: setSelfcareReward },
+      ]
+    : [];
+
+  return (
+    <Card>
+      <h2 className="mb-1 text-base">スタンプ特典</h2>
+      <p className="mb-4 text-[11px] leading-5 text-muted">
+        来店10回・セルフケア30日で特典1回分。期限はありません。渡したら「特典を渡した」を押して使用済みにしてください。
+      </p>
+      {error || !data ? (
+        <Notice tone="error">{error ?? 'スタンプを読み込めませんでした。'}</Notice>
+      ) : (
+        <div className="space-y-4">
+          {lanes.map((l) => {
+            const p = laneProgress(l.total, l.redeemed, l.cycle);
+            return (
+              <div key={l.lane} className="rounded-xl border border-line p-3.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="text-sm">{l.label}</p>
+                  <p className="tnum text-xs text-muted">
+                    {p.inCycle} / {l.cycle}（累計 {l.total}・受け取り済み {l.redeemed} 回分）
+                  </p>
+                </div>
+                {p.pending > 0 ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <span className="text-sm">特典 {p.pending} 回分を受け取れます</span>
+                    <select
+                      aria-label={`${l.label}の特典の内容`}
+                      value={l.reward}
+                      onChange={(e) => l.setReward(e.target.value)}
+                      className={`${inputClass} w-auto flex-1`}
+                    >
+                      {l.rewards.map((r) => (
+                        <option key={r} value={r}>{r}</option>
+                      ))}
+                    </select>
+                    <Button
+                      type="button"
+                      disabled={run.busy}
+                      onClick={async () => {
+                        const ok = await run.run(
+                          () => api.adminRedeemStamp(client.id, l.lane, l.reward),
+                          '特典を使用済みにしました',
+                        );
+                        if (ok) reload();
+                      }}
+                    >
+                      特典を渡した
+                    </Button>
+                  </div>
+                ) : (
+                  <p className="mt-1 text-xs text-muted">次の特典まであと {p.remaining} 個</p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {run.error ? <div className="mt-3"><Notice tone="error">{run.error}</Notice></div> : null}
+      {run.done ? <div className="mt-3"><Notice tone="success">{run.done}</Notice></div> : null}
     </Card>
   );
 }
