@@ -48,8 +48,10 @@ function StampRow({ inCycle, cycle, size }: { inCycle: number; cycle: number; si
 /** スタンプカード：来店・セルフケア・回数券の進み具合と、紹介のご案内 */
 export function StampCard() {
   const load = useCallback(() => api.getMyStamps(), []);
-  const { data, loading } = useAsync(load);
-  if (loading || !data) return null;
+  const { data: loaded, loading } = useAsync(load);
+  if (loading) return null;
+  // カルテがまだない会員（施術者の確認用アカウントなど）にも、0個のカードを表示する
+  const data = loaded ?? { visitTotal: 0, selfcareTotal: 0, visitRedeemed: 0, selfcareRedeemed: 0, selfcareDays: [], tickets: [] };
 
   const visit = laneProgress(data.visitTotal, data.visitRedeemed, VISIT_CYCLE);
   const selfcare = laneProgress(data.selfcareTotal, data.selfcareRedeemed, SELFCARE_CYCLE);
