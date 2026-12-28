@@ -1,13 +1,13 @@
 import { daysBetween, parseDateString, toDateString } from './dates.ts';
 
 /**
- * 予約の決まり（代表の決定・2026-12-14、土日の開始は7:00に変更）。データベース側（supabase/migrations/005_booking.sql＋007_booking_weekend7.sql＋008_booking_ticket.sql＋010_booking_year_end.sql＋011_booking_january.sql）にも同じ決まりがあり、
+ * 予約の決まり（代表の決定・2026-12-14、土日の開始は7:00に変更）。データベース側（supabase/migrations/005_booking.sql＋007_booking_weekend7.sql＋008_booking_ticket.sql＋010_booking_year_end.sql＋011_booking_january.sql＋012_booking_15min.sql）にも同じ決まりがあり、
  * こちらは画面で「空いている枠」を出すためのもの。どちらかを変えるときは、両方を直す。
  *
  * ・受付は 2026-12-27 から。火 14:00〜22:00／土・日 7:00〜22:00。水・月・木・金は休み
  * ・年末年始（2026-12-27〜2027-01-03）と2027年1月の特別営業日時は曜日ルールより優先する（下の SPECIAL_HOURS）
  * ・60分のセッションは90分枠、30分のセッションは45分枠。枠は22:00までに終わるものだけ
- * ・開始は30分刻み。開始の3時間前まで。60日先まで
+ * ・開始は60分券が0分・30分のみ、30分券が15分刻み（2026-12-28 代表決定）。開始の3時間前まで。60日先まで
  */
 
 export type BookingMenu = 'session60' | 'session30';
@@ -19,7 +19,8 @@ export const BOOKING_MENUS: Record<BookingMenu, { label: string; minutes: number
 };
 
 export const BOOKING_OPEN_FROM = '2026-12-27';
-export const SLOT_STEP_MINUTES = 30;
+/** 開始時刻の刻み（分）。60分券は0分・30分のみ、30分券は15分刻み */
+export const startStepMinutes = (menu: BookingMenu): number => (menu === 'session30' ? 15 : 30);
 export const LEAD_MINUTES = 180;
 export const HORIZON_DAYS = 60;
 export const MAX_ACTIVE_BOOKINGS = 3;
@@ -108,7 +109,7 @@ const overlaps = (aStart: number, aEnd: number, bStart: number, bEnd: number) =>
 export type SlotState = { start: string; state: 'free' | 'busy' | 'past' };
 
 /**
- * その日の受付時間内の開始時刻（30分刻み）を全部、状態つきで返す（時間割表用）。
+ * その日の受付時間内の開始時刻（60分券は30分刻み・30分券は15分刻み）を全部、状態つきで返す。
  * 判定は availableStarts と同じ：枠（60分=90分／30分=45分）が埋まっている時間と重なれば busy、
  * 開始3時間前を過ぎていれば past（重なっていても past を優先＝もう過ぎた時間としてグレーにする）。
  * 休みの曜日・受付開始前・60日より先は空。
@@ -121,7 +122,7 @@ export function slotStates(date: string, menu: BookingMenu, busy: BusySlot[], no
   const slot = BOOKING_MENUS[menu].slotMinutes;
   const dayBusy = [...busy, ...SPECIAL_BUSY].filter((b) => b.date === date).map((b) => [toMinutes(b.start), toMinutes(b.end)] as const);
   const out: SlotState[] = [];
-  for (let m = hours.start; m + slot <= hours.end; m += SLOT_STEP_MINUTES) {
+  for (let m = hours.start; m + slot <= hours.end; m += startStepMinutes(menu)) {
     const fromNow = daysBetween(t.date, date) * 1440 + m - t.minutes;
     const state = fromNow < LEAD_MINUTES ? 'past' : dayBusy.some(([s, e]) => overlaps(m, m + slot, s, e)) ? 'busy' : 'free';
     out.push({ start: toHM(m), state });

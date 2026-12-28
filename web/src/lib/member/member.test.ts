@@ -407,10 +407,21 @@ describe('booking（予約の決まり）', () => {
     assert.equal(sat.at(-1), '20:30');
   });
 
-  test('空き枠：45分枠は21:00開始が最後（21:45に終わる）', () => {
+  test('空き枠：30分券は15分刻み。45分枠は21:15開始が最後（22:00に終わる）', () => {
     const sat = availableStarts('2027-01-30', 'session30', none, NOW);
-    assert.equal(sat.at(-1), '21:00');
+    assert.deepEqual(sat.slice(0, 5), ['07:00', '07:15', '07:30', '07:45', '08:00']);
+    assert.equal(sat.at(-1), '21:15');
     assert.ok(!sat.includes('21:30'));
+    // 60分券は0分・30分のみ（15分・45分開始は出ない）
+    const sat60 = availableStarts('2027-01-30', 'session60', none, NOW);
+    assert.ok(!sat60.some((x) => x.endsWith(':15') || x.endsWith(':45')));
+  });
+
+  test('空き枠：30分券は前の45分枠の直後（7:45）から選べる', () => {
+    const busy: BusySlot[] = [{ date: '2027-01-30', start: '07:00', end: '07:45' }];
+    const s = availableStarts('2027-01-30', 'session30', busy, NOW);
+    assert.ok(!s.includes('07:30'), '07:30〜08:15 は重なる');
+    assert.ok(s.includes('07:45'), 'ぴったり続く時間は空き');
   });
 
   test('空き枠：2027年より前・休みの曜日・60日より先は出ない', () => {
