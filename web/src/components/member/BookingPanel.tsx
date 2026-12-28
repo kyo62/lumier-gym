@@ -168,18 +168,18 @@ function NewBooking({ busy, mine, tickets, isAdmin, reload }: {
           <p className="mt-2 text-[11px] leading-5 text-muted">お着替えや、お部屋を整える時間を含めて、枠をお取りします。</p>
         </fieldset>
 
-        <Field label="ひとこと（任意）" htmlFor="b-note" hint="気になっていることなど、あればお書きください。">
-          <textarea id="b-note" rows={2} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} className={inputClass} />
-        </Field>
-
         {/* min-w-0: fieldset既定の最小幅でカレンダー(576px)がページ全体を横に広げるのを防ぐ */}
         <fieldset className="min-w-0">
-          <legend className="mb-2 text-[11px] tracking-wider text-muted">日時（カレンダー）</legend>
+          <legend className="mb-2 text-[11px] tracking-wider text-muted">日付と時間</legend>
           <BookingCalendar menu={menu} busy={busy} selection={selection} onSelect={setSelection} blockedReason={blockedReason} />
           <p className="mt-2 text-[11px] leading-5 text-muted">
             受付：火曜 14:00〜22:00／土・日曜 7:00〜22:00（月・水・木・金曜はお休みです）。開始の3時間前まで、{HORIZON_DAYS}日先までお選びいただけます。
           </p>
         </fieldset>
+
+        <Field label="ひとこと（任意）" htmlFor="b-note" hint="気になっていることなど、あればお書きください。">
+          <textarea id="b-note" rows={2} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} className={inputClass} />
+        </Field>
 
         {submit.error ? <Notice tone="error">{submit.error}</Notice> : null}
         {submit.busy ? <p className="text-center text-xs text-muted">送信しています…</p> : null}
